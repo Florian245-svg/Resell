@@ -14,9 +14,9 @@
 <style>
 :root{--bg:#04080a;--cd:#0c1416;--cd2:#111d20;--bd:#1d2c30;--tx:#eef4f4;--mu:#8a9a9d;--ac:#09b1ba;--ac2:#007782;--ok:#7fd8a6;--wa:#f2c26b;--bl:#8fb8ff;--dn:#ef9a8a;color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}html{height:-webkit-fill-available}
 body{background:radial-gradient(ellipse 130% 50% at 50% 0,#0b3a40 0,#04080a 72%) fixed,#04080a;color:var(--tx);font:16px/1.4 "Barlow",system-ui,-apple-system,sans-serif}
-#app{position:fixed;top:0;left:0;right:0;bottom:0;height:100vh;height:100dvh;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+#app{position:fixed;top:0;left:0;right:0;height:100vh;height:100dvh;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 #sc{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:none;-webkit-overflow-scrolling:touch}
 main{max-width:600px;margin:0 auto;padding:10px 12px 28px}
 h1{font:700 22px/1.1 Cinzel,serif;letter-spacing:.08em;text-transform:uppercase;margin:8px 0 2px}
@@ -129,6 +129,10 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 <script>
 {
 const $=s=>document.querySelector(s);
+/* Hauteur réelle de l'écran (corrige un bug d'iPhone en mode app installée) */
+function fixH(){const a=document.getElementById('app');if(!a)return;let h=window.innerHeight;const portrait=window.innerWidth<window.innerHeight;if(navigator.standalone&&portrait&&screen.height>h)h=screen.height;a.style.height=h+'px'}
+fixH();['resize','orientationchange','pageshow','focus'].forEach(n=>window.addEventListener(n,()=>{fixH();setTimeout(fixH,300)}));document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fixH,100)});
+const APPV='1.2';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const eur=n=>(Math.round((+n||0)*100)/100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
 const eur0=n=>Math.round(+n||0).toLocaleString('fr-FR')+' €';
@@ -386,7 +390,7 @@ function settingsForm(focus){return`<div class="hd"><h2>Réglages</h2><button cl
  <label class="f">Titre<textarea id="stt" style="min-height:60px">${esc(tplT())}</textarea></label>
  <label class="f">Description<textarea id="std" style="min-height:200px">${esc(tplD())}</textarea></label>
  <button class="lk" data-tplreset>Remettre les modèles d'origine</button></div>
- <button class="btn w" style="margin-top:6px" data-ssave>Enregistrer</button>
+ <button class="btn w" style="margin-top:6px" data-ssave>Enregistrer</button><div class="m" style="text-align:center;margin-top:10px">Resell version ${APPV}</div>
  <div style="display:flex;gap:8px;margin-top:14px"><button class="btn g" style="flex:1" data-retuto>Revoir le tutoriel</button><button class="btn d" style="flex:1" data-wipe>${delArm?'Confirmer : tout effacer':'Tout effacer'}</button></div>`}
 
 /* ---------- Tutoriel ---------- */
