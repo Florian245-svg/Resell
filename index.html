@@ -116,6 +116,8 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid rgba(255,255,255,.08)}.kv:first-of-type{border-top:0}
 .out{white-space:pre-wrap;background:var(--bg);border:1px solid var(--bd);border-radius:14px;padding:12px;font-size:15px;margin-top:6px;min-height:44px}
 /* Tutoriel */
+#hi{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;background:radial-gradient(ellipse 130% 60% at 50% 0,#0b3a40 0,#04080a 72%),#04080a;font-size:30px;font-weight:700;transition:opacity .4s}
+#hi.off{opacity:0;pointer-events:none}
 #ob{position:fixed;inset:0;z-index:50;display:none;background:radial-gradient(ellipse 130% 60% at 50% 0,#0b3a40 0,#04080a 72%),#04080a;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 20px) 20px calc(env(safe-area-inset-bottom,0px) + 20px)}
 #ob .in{max-width:480px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
 #ob h1{font-size:26px;margin:18px 0 8px}
@@ -132,13 +134,14 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 <div id="ob"><div class="in" id="obi"></div></div>
 <input type="file" id="impf" accept=".json,application/json" hidden>
 <div id="toast"></div>
+<div id="hi" style="display:none"></div>
 <script>
 {
 const $=s=>document.querySelector(s);
 /* Hauteur réelle de l'écran (corrige un bug d'iPhone en mode app installée) */
 function fixH(){const a=document.getElementById('app');if(!a)return;let h=window.innerHeight;const portrait=window.innerWidth<window.innerHeight;if(navigator.standalone&&portrait&&screen.height>h)h=screen.height;a.style.height=h+'px'}
 fixH();['resize','orientationchange','pageshow','focus'].forEach(n=>window.addEventListener(n,()=>{fixH();setTimeout(fixH,300)}));document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fixH,100)});
-const APPV='1.6';
+const APPV='1.7';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const eur=n=>(Math.round((+n||0)*100)/100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
 const eur0=n=>Math.round(+n||0).toLocaleString('fr-FR')+' €';
@@ -534,6 +537,7 @@ document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.datase
  if(e.target.dataset.gk==='type'){readGoals();openSheet(goalsForm())}});
 render();phLoad();
 if(!S.cfg.done)openOb();
+if(S.cfg.done){const h=$('#hi');h.textContent=(new Date().getHours()>=18?'Bonsoir':'Bonjour')+', '+(S.cfg.name||'Ma boutique')+' 👋';h.style.display='flex';setTimeout(()=>{h.classList.add('off');setTimeout(()=>h.remove(),450)},2000)}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
