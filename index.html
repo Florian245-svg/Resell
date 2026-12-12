@@ -138,7 +138,7 @@ const $=s=>document.querySelector(s);
 /* Hauteur réelle de l'écran (corrige un bug d'iPhone en mode app installée) */
 function fixH(){const a=document.getElementById('app');if(!a)return;let h=window.innerHeight;const portrait=window.innerWidth<window.innerHeight;if(navigator.standalone&&portrait&&screen.height>h)h=screen.height;a.style.height=h+'px'}
 fixH();['resize','orientationchange','pageshow','focus'].forEach(n=>window.addEventListener(n,()=>{fixH();setTimeout(fixH,300)}));document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fixH,100)});
-const APPV='1.5';
+const APPV='1.6';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const eur=n=>(Math.round((+n||0)*100)/100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
 const eur0=n=>Math.round(+n||0).toLocaleString('fr-FR')+' €';
@@ -313,8 +313,19 @@ function convert(o){if(!o||typeof o!=='object')return null;
  return null}
 
 /* ---------- Coach ---------- */
-/* Liste de prix moyens (invisible) : [marque, catégorie, prix moyen, état facultatif] */
-const REF=[];
+/* Liste de prix de revente (invisible) : marque -> [modèle, NE, Comme neuf, TBE, BE] */
+const REF={"Ralph Lauren":[["Polo classique",33,27,22,17],["Polo manches longues",37,31,25,19],["Polo big pony",40,33,27,20],["Polo vintage",43,35,28,21],["Polo rugby",50,41,33,25],["T-shirt classique",27,22,18,13],["T-shirt polo sport",33,27,22,17],["Chemise oxford",37,31,25,19],["Chemise à carreaux",35,29,23,17],["Chemise en lin",40,33,27,20],["Pull col rond",43,37,30,22],["Pull col v",43,35,28,20],["Pull cable knit",53,45,37,27],["Pull col camionneur",50,42,34,25],["Pull col roulé",47,40,32,23],["Pull col zippé",50,42,34,25],["Half zip classique",50,43,35,26],["Half zip torsadé",60,50,41,30],["Sweat col rond",37,31,25,19],["Sweat à capuche",43,37,30,22],["Sweat zippé",45,38,30,22],["Cardigan",47,40,32,23],["Gilet sans manches",37,30,24,17],["Jogging",40,33,26,19],["Short",30,24,19,14],["Veste harrington",70,60,48,35],["Doudoune",90,75,60,43],["Coupe-vent polo sport",60,50,40,29],["Casquette",30,25,20,15]],"Lacoste":[["Polo classique",35,25,18,10],["Polo manches longues",45,35,25,15],["Polo vintage",55,40,30,18],["Polo rayé",45,32,22,12],["Polo color-block",45,32,22,12],["T-shirt classique",25,17,10,5],["T-shirt vintage",40,30,20,12],["Chemise classique",45,35,23,13],["Chemise oxford",50,40,30,20],["Pull col rond",55,40,30,18],["Pull col v",55,40,30,18],["Pull en laine",65,48,38,25],["Sweat col rond",50,38,27,18],["Sweat à capuche",55,42,32,20],["Sweat zippé",60,45,30,18],["Half zip",65,48,38,25],["Veste de survêtement",65,48,35,22],["Jogging",50,35,25,15],["Short",35,25,15,8],["Cardigan",60,45,30,18],["Doudoune",180,135,95,60],["Veste vintage",90,65,45,30]],"Levi's":[["501 original",60,40,28,18],["501 vintage",100,70,50,30],["501 made in usa",150,110,80,50],["505 regular",55,38,23,15],["510 skinny",50,32,20,10],["511 slim",50,35,20,10],["512 slim taper",55,38,23,15],["514 straight",55,38,23,15],["517 bootcut",65,45,30,18],["550 relaxed",65,45,30,18],["560 loose",75,55,38,25],["569 loose straight",65,45,30,18],["568 stay loose",65,45,30,18],["541 athletic",55,38,23,15],["721 skinny femme",55,38,23,15],["726 flare femme",60,42,27,18],["Veste trucker type iii",100,75,55,35],["Veste sherpa",115,85,55,40],["Veste vintage made in usa",170,120,80,55],["Short en jean",40,28,17,10],["Chemise en jean",50,35,22,15],["Sweat levi's",40,28,18,10],["T-shirt levi's",30,18,12,5]],"Tommy Hilfiger":[["Polo classique",40,30,20,12],["Polo manches longues",45,35,25,15],["Polo vintage",55,40,30,18],["T-shirt logo",30,20,13,7],["Chemise classique",45,35,22,15],["Chemise oxford",50,40,30,18],["Pull col rond",50,40,28,18],["Pull torsadé",65,48,35,22],["Pull col v",50,40,25,15],["Half zip",65,48,35,22],["Sweat col rond",45,35,22,15],["Sweat à capuche",50,38,28,18],["Sweat zippé",55,40,30,18],["Cardigan",55,45,30,18],["Jogging",45,35,22,15],["Veste",90,65,45,30],["Doudoune",120,90,60,40]],"Carhartt":[["T-shirt logo",35,25,18,10],["Sweat col rond",55,40,28,18],["Sweat à capuche",65,48,35,22],["Sweat zippé",65,48,35,22],["Chemise",55,40,28,18],["Pantalon cargo",80,60,40,28],["Double knee",110,80,55,38],["Carpenter pants",85,65,45,30],["Veste detroit",190,140,100,65],["Veste active",150,110,75,45],["Veste michigan",150,110,75,45],["Gilet sans manches",80,60,40,28],["Bonnet",30,20,13,8]],"Nike":[["T-shirt classique",30,20,12,6],["T-shirt vintage",45,35,25,15],["Polo",35,25,16,8],["Sweat col rond",45,35,22,12],["Hoodie",55,40,30,18],["Hoodie vintage",75,55,38,25],["Tech fleece haut",80,60,45,30],["Tech fleece pantalon",70,52,38,25],["Ensemble tech fleece",150,115,85,55],["Veste coupe-vent",65,48,32,20],["Veste vintage",90,65,45,30],["Jogging",45,35,22,15],["Short",35,25,15,8]],"Adidas":[["T-shirt classique",30,20,12,6],["T-shirt vintage",45,35,25,15],["Sweat col rond",45,35,22,12],["Hoodie",55,40,30,18],["Sweat originals",55,40,30,18],["Veste firebird",70,52,38,25],["Veste beckenbauer",80,60,45,30],["Veste vintage",90,65,45,30],["Pantalon firebird",55,40,28,18],["Jogging classique",40,28,18,10],["Ensemble vintage",110,80,55,38],["Short",35,25,15,8]]};
+const REFI={'Neuf avec étiquette':1,'Neuf sans étiquette':2,'Très bon état':3,'Bon état':4,'Satisfaisant':4};
+const bkey=s=>norm(s).replace(/[^a-z0-9]/g,'');
+const SYN={torsade:['torsade','cable'],cable:['cable','torsade'],capuche:['capuche','hoodie'],hoodie:['hoodie','capuche'],tshirt:['tshirt'],tee:['tshirt'],survet:['survetement','jogging'],jogging:['jogging'],veste:['veste'],jacket:['veste']};
+const STOP=new Set(['de','en','a','le','la','les','du','des','et','avec','sans','homme','femme']);
+const toks=s=>norm(s).replace(/t-shirt/g,'tshirt').replace(/[^a-z0-9]+/g,' ').split(' ').filter(w=>w.length>1&&!STOP.has(w));
+function refFind(b,c,et){const kb=bkey(b);const list=kb?Object.keys(REF).filter(k=>{const kk=bkey(k);return kk===kb||kk.includes(kb)||kb.includes(kk)}):Object.keys(REF);if(!list.length)return null;
+ const ent=[];list.forEach(k=>REF[k].forEach(e=>ent.push([k,e])));const q=toks(c);if(!q.length&&!kb)return null;
+ let best=0,hit=[];if(q.length){ent.forEach(([k,e])=>{const et2=toks(e[0].replace(/t-shirt/i,'tshirt'));let sc=0;q.forEach(w=>{const al=SYN[w]||[w];if(al.some(a=>et2.some(t=>t===a||t.startsWith(a)||a.startsWith(t)&&t.length>3))||(w==='jean'&&/^\d{3}/.test(e[0])))sc++});if(sc>best){best=sc;hit=[]}if(sc&&sc===best)hit.push([k,e])})}
+ if(!hit.length){if(!kb||q.length)return null;hit=ent}
+ const i=REFI[et]||3,v=med(hit.map(([k,e])=>e[i]))*(et==='Satisfaisant'?.8:1),ex=hit.length===1;
+ return{v,n:hit.length,src:'la liste de prix'+(!q.length?' (moyenne de la marque)':ex?' ('+hit[0][0]+' '+hit[0][1][0].toLowerCase()+')':' ('+hit.length+' modèle'+(hit.length>1?'s':'')+' proches)'),d:null,lvl:2}}
 const ETF={'Neuf avec étiquette':1.25,'Neuf sans étiquette':1.1,'Très bon état':1,'Bon état':.85,'Satisfaisant':.7};
 let CM='deal',CD={b:'',c:'',et:'',p:''};
 const med=a=>{const x=a.slice().sort((m,n)=>m-n),k=x.length>>1;return x.length%2?x[k]:(x[k-1]+x[k])/2};
@@ -322,18 +333,17 @@ const same=(a,b)=>{a=norm(a).trim();b=norm(b).trim();return!!a&&!!b&&(a===b||a.i
 function estimate(b,c,et){const sold=items().filter(x=>SOLD(x.s)&&+x.v>0),f=ETF[et]||1;
  const pick=(arr,lab)=>{if(!arr.length)return null;const v=med(arr.map(x=>+x.v)),dl=arr.filter(x=>x.dl&&x.dv).map(x=>Math.max(0,days(x.dl,x.dv)));return{v:v*f,n:arr.length,src:lab+' ('+arr.length+' vente'+(arr.length>1?'s':'')+')',d:dl.length?Math.round(med(dl)):null,lvl:1}};
  const brandOf=x=>x.b||(x.ad&&x.ad.b)||'',catOf=x=>x.c||(x.ad&&x.ad.a)||'';
- const ref=(fb,fc)=>{const r=REF.filter(z=>(!fb||same(z[0],b))&&(!fc||same(z[1],c)));if(!r.length)return null;const ex=r.filter(z=>z[3]&&z[3]===et);const use=ex.length?ex:r;return{v:med(use.map(z=>+z[2]))*(ex.length?1:f),n:use.length,src:'la liste de prix moyens',d:null,lvl:2}};
  let r=null;
  if(b&&c){const a=sold.filter(x=>same(brandOf(x),b)&&same(catOf(x),c));r=pick(a,a.length?'tes ventes '+catOf(a[0])+' '+brandOf(a[0]):'')}
- if(!r&&b&&c)r=ref(1,1);
+ if(!r&&b&&c)r=refFind(b,c,et);
  if(!r&&b){const a=sold.filter(x=>same(brandOf(x),b));if(a.length>=2)r=pick(a,'tes ventes '+brandOf(a[0]))}
  if(!r&&c){const a=sold.filter(x=>same(catOf(x),c));if(a.length>=2)r=pick(a,'tes ventes de '+catOf(a[0]))}
- if(!r&&b)r=ref(1,0);if(!r&&c&&!b)r=ref(0,1);
+ if(!r&&c&&!b)r=refFind('',c,et);if(!r&&b)r=refFind(b,'',et);
  if(!r&&sold.length){r=pick(sold,'ta moyenne générale');r.lvl=3}
  if(r)r.v=Math.round(r.v);return r}
 function dealOut(){const p=+String(CD.p).replace(',','.')||0,r=estimate(CD.b,CD.c,CD.et);
  if(!CD.b&&!CD.c)return'<div class="m" style="margin-top:12px">Indique au moins la marque ou la catégorie.</div>';
- if(!r)return'<div class="m" style="margin-top:12px">Pas encore assez de ventes pour estimer. Enregistre tes ventes : le coach apprend avec elles.</div>';
+ if(!r)return'<div class="m" style="margin-top:12px">Pas d\'estimation : '+(CD.b?'cette marque n\'est pas dans la liste de prix et ':'')+'tu n\'as pas encore assez de ventes comparables. Le coach apprend avec tes ventes enregistrées.</div>';
  const mx=Math.floor(r.v/2),rat=p>0?r.v/p:0,cls=!p?'':rat>=2?'ok':rat>=1.5?'mid':'no',lab=!p?'':rat>=2?'Bonne affaire':rat>=1.5?'Moyen':'Pas rentable';
  let h=p?'<div class="vd '+cls+'"><b class="big">'+lab+'</b><div class="m" style="margin-top:4px">Revente estimée '+(Math.round(rat*10)/10).toString().replace('.',',')+' fois le prix d\'achat</div>':'<div class="vd mid" style="background:var(--cd);border-color:var(--bd)">';
  h+='<div style="margin-top:10px"><div class="kv"><span>Revente estimée</span><b>'+eur0(r.v)+'</b></div>'+(p?'<div class="kv"><span>Bénéfice estimé</span><b>'+(r.v-p>=0?'+':'')+eur0(r.v-p)+'</b></div>':'')+'<div class="kv"><span>Prix max à payer (x2)</span><b>'+eur0(mx)+'</b></div>'+(r.d!=null?'<div class="kv"><span>Délai de vente habituel</span><b>'+r.d+' j</b></div>':'')+'</div>';
