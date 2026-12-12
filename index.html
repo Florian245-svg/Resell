@@ -132,7 +132,7 @@ const $=s=>document.querySelector(s);
 /* Hauteur réelle de l'écran (corrige un bug d'iPhone en mode app installée) */
 function fixH(){const a=document.getElementById('app');if(!a)return;let h=window.innerHeight;const portrait=window.innerWidth<window.innerHeight;if(navigator.standalone&&portrait&&screen.height>h)h=screen.height;a.style.height=h+'px'}
 fixH();['resize','orientationchange','pageshow','focus'].forEach(n=>window.addEventListener(n,()=>{fixH();setTimeout(fixH,300)}));document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fixH,100)});
-const APPV='1.2';
+const APPV='1.3';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const eur=n=>(Math.round((+n||0)*100)/100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
 const eur0=n=>Math.round(+n||0).toLocaleString('fr-FR')+' €';
@@ -308,21 +308,21 @@ function convert(o){if(!o||typeof o!=='object')return null;
  return null}
 
 /* ---------- Annonce ---------- */
-let AD={id:null,a:'',b:'',t:'',co:'',et:'Très bon état',ma:'',me:'',de:''};
+let AD={id:null,a:'',b:'',t:'',co:'',et:'',ma:'',me:'',de:''};
 function fill(tpl,v){const map={article:v.a,marque:v.b,taille:v.t,couleur:v.co,etat:v.et,matiere:v.ma,mesures:v.me,details:v.de};
  const rep=s=>s.replace(/\{(\w+)\}/g,(m,k)=>k in map?(map[k]||'').trim():m);
  let out=tpl.replace(/\[([^\[\]]*)\]/g,(m,inner)=>{const ks=[...inner.matchAll(/\{(\w+)\}/g)].map(z=>z[1]);return ks.every(k=>(map[k]||'').trim())?rep(inner):''});
  return rep(out).replace(/[ \t]+/g,' ').replace(/\n{3,}/g,'\n\n').trim()}
 const tplT=()=>S.cfg.tplT||TPL_T,tplD=()=>S.cfg.tplD||TPL_D;
-function adFrom(id){const x=S.items[id];if(!x)return;const a=x.ad||{};AD={id,a:a.a||x.c||x.n||'',b:a.b||x.b||guessBrand(x.n),t:a.t||'',co:a.co||'',et:a.et||'Très bon état',ma:a.ma||'',me:a.me||'',de:a.de||''}}
+function adFrom(id){const x=S.items[id];if(!x)return;const a=x.ad||{};AD={id,a:a.a||x.c||x.n||'',b:a.b||x.b||guessBrand(x.n),t:a.t||'',co:a.co||'',et:a.et||'',ma:a.ma||'',me:a.me||'',de:a.de||''}}
 function vAd(){const st=items().filter(x=>!SOLD(x.s)),x=AD,T=fill(tplT(),x),Dd=fill(tplD(),x);
  const inp=(k,l,ph,list)=>`<label class="f">${l}<input data-ad="${k}" value="${esc(x[k])}" placeholder="${esc(ph)}"${list?` list="${list}"`:''} autocomplete="off"></label>`;
  let h=`<h1>Annonce</h1><div class="sub">Remplis les infos : le titre et la description s'écrivent tout seuls.</div><div class="c">
  <label class="f" style="margin-top:0">Article du stock (facultatif)<select data-adsel><option value="">Aucun</option>${st.map(i=>`<option value="${esc(i.id)}"${AD.id===i.id?' selected':''}>${esc(i.n)}</option>`).join('')}</select></label>
- ${inp('a','Article','Pull torsadé','dlc')}<div class="two">${inp('b','Marque','Ralph Lauren','dlb')}${inp('t','Taille','L')}</div>
- <div class="two">${inp('co','Couleur','Bleu marine')}<label class="f">État<select data-ad="et">${ETATS.map(e=>`<option${x.et===e?' selected':''}>${e}</option>`).join('')}</select></label></div>
- <div class="two">${inp('ma','Matière','100 % coton')}${inp('me','Mesures','Aisselle-aisselle 56 cm')}</div>
- <label class="f">Détails, défauts<textarea data-ad="de" placeholder="Petite tache sur la manche, à peine visible">${esc(x.de)}</textarea></label></div>
+ ${inp('a','Article','-','dlc')}<div class="two">${inp('b','Marque','-','dlb')}${inp('t','Taille','-')}</div>
+ <div class="two">${inp('co','Couleur','-')}<label class="f">État<select data-ad="et"><option value=""${x.et?'':' selected'}>-</option>${ETATS.map(e=>`<option${x.et===e?' selected':''}>${e}</option>`).join('')}</select></label></div>
+ <div class="two">${inp('ma','Matière','-')}${inp('me','Mesures','-')}</div>
+ <label class="f">Détails, défauts<textarea data-ad="de" placeholder="-">${esc(x.de)}</textarea></label></div>
  <div class="c"><div class="hd" style="margin:0"><h2>Titre</h2><button class="lk" data-copy="t">Copier</button></div><div class="out" id="adT">${esc(T)}</div>
  <div class="hd" style="margin:14px 0 0"><h2>Description</h2><button class="lk" data-copy="d">Copier</button></div><div class="out" id="adD">${esc(Dd)}</div>
  ${AD.id?`<button class="btn w" style="margin-top:14px" data-adsave>Enregistrer dans l'article</button>`:''}
@@ -457,7 +457,7 @@ document.addEventListener('click',async e=>{
  if(d.gdel!==undefined){readGoals();E.list.splice(+d.gdel,1);openSheet(goalsForm());return}
  if('gsave' in d){readGoals();S.goals=E.list.slice(0,4);closeSheet();save();render();toast('Objectifs enregistrés');return}
  if(d.copy){copyTxt(d.copy==='t'?fill(tplT(),AD):fill(tplD(),AD));return}
- if('adnew' in d){AD={id:null,a:'',b:'',t:'',co:'',et:'Très bon état',ma:'',me:'',de:''};render();return}
+ if('adnew' in d){AD={id:null,a:'',b:'',t:'',co:'',et:'',ma:'',me:'',de:''};render();return}
  if('adsave' in d){const x=S.items[AD.id];if(!x)return;const ad={a:AD.a,b:AD.b,t:AD.t,co:AD.co,et:AD.et,ma:AD.ma,me:AD.me,de:AD.de};put('items',AD.id,{...x,ad,b:x.b||AD.b||undefined});toast('Enregistré dans l\'article');return}
  if(d.settings!==undefined){delArm=false;openSheet(settingsForm(d.settings));if(d.settings==='tpl'){const t=$('#tplbox');if(t)t.scrollIntoView()}return}
  if(d.sell){const k=d.sell,s=S.cfg.sells||[];S.cfg.sells=s.includes(k)?s.filter(x=>x!==k):s.concat(k);const sn=$('#sn').value,stt=$('#stt').value,std=$('#std').value;openSheet(settingsForm());$('#sn').value=sn;$('#stt').value=stt;$('#std').value=std;return}
