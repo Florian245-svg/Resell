@@ -108,6 +108,12 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .srch{display:block;width:100%;font:16px Barlow,sans-serif;color:var(--tx);background:var(--cd);border:1px solid var(--bd);border-radius:99px;padding:11px 16px;margin-bottom:10px}
 .old{color:var(--wa)}
 .bk{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.bk .btn{flex:1}
+.vd{border-radius:18px;padding:14px;margin-top:12px;border:1px solid}
+.vd b.big{display:block;font:700 30px/1.1 Barlow,sans-serif;letter-spacing:.02em}
+.vd.ok{background:#11291d;border-color:#2d6b4a}.vd.ok b.big{color:var(--ok)}
+.vd.mid{background:#2a2213;border-color:#6b5726}.vd.mid b.big{color:var(--wa)}
+.vd.no{background:#2c1614;border-color:#6b3029}.vd.no b.big{color:var(--dn)}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid rgba(255,255,255,.08)}.kv:first-of-type{border-top:0}
 .out{white-space:pre-wrap;background:var(--bg);border:1px solid var(--bd);border-radius:14px;padding:12px;font-size:15px;margin-top:6px;min-height:44px}
 /* Tutoriel */
 #ob{position:fixed;inset:0;z-index:50;display:none;background:radial-gradient(ellipse 130% 60% at 50% 0,#0b3a40 0,#04080a 72%),#04080a;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 20px) 20px calc(env(safe-area-inset-bottom,0px) + 20px)}
@@ -132,7 +138,7 @@ const $=s=>document.querySelector(s);
 /* Hauteur réelle de l'écran (corrige un bug d'iPhone en mode app installée) */
 function fixH(){const a=document.getElementById('app');if(!a)return;let h=window.innerHeight;const portrait=window.innerWidth<window.innerHeight;if(navigator.standalone&&portrait&&screen.height>h)h=screen.height;a.style.height=h+'px'}
 fixH();['resize','orientationchange','pageshow','focus'].forEach(n=>window.addEventListener(n,()=>{fixH();setTimeout(fixH,300)}));document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fixH,100)});
-const APPV='1.4';
+const APPV='1.5';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const eur=n=>(Math.round((+n||0)*100)/100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
 const eur0=n=>Math.round(+n||0).toLocaleString('fr-FR')+' €';
@@ -306,6 +312,45 @@ function convert(o){if(!o||typeof o!=='object')return null;
   return{S:{items:its,tasks:o.tasks||{},goals:Array.isArray(o.goals)?o.goals:(o.goals&&o.goals.list)||[],treso:typeof o.treso==='number'?o.treso:null,cfg:{}},photos,nph:Object.keys(photos).length,lost}}
  return null}
 
+/* ---------- Coach ---------- */
+/* Liste de prix moyens (invisible) : [marque, catégorie, prix moyen, état facultatif] */
+const REF=[];
+const ETF={'Neuf avec étiquette':1.25,'Neuf sans étiquette':1.1,'Très bon état':1,'Bon état':.85,'Satisfaisant':.7};
+let CM='deal',CD={b:'',c:'',et:'',p:''};
+const med=a=>{const x=a.slice().sort((m,n)=>m-n),k=x.length>>1;return x.length%2?x[k]:(x[k-1]+x[k])/2};
+const same=(a,b)=>{a=norm(a).trim();b=norm(b).trim();return!!a&&!!b&&(a===b||a.includes(b)||b.includes(a))};
+function estimate(b,c,et){const sold=items().filter(x=>SOLD(x.s)&&+x.v>0),f=ETF[et]||1;
+ const pick=(arr,lab)=>{if(!arr.length)return null;const v=med(arr.map(x=>+x.v)),dl=arr.filter(x=>x.dl&&x.dv).map(x=>Math.max(0,days(x.dl,x.dv)));return{v:v*f,n:arr.length,src:lab+' ('+arr.length+' vente'+(arr.length>1?'s':'')+')',d:dl.length?Math.round(med(dl)):null,lvl:1}};
+ const brandOf=x=>x.b||(x.ad&&x.ad.b)||'',catOf=x=>x.c||(x.ad&&x.ad.a)||'';
+ const ref=(fb,fc)=>{const r=REF.filter(z=>(!fb||same(z[0],b))&&(!fc||same(z[1],c)));if(!r.length)return null;const ex=r.filter(z=>z[3]&&z[3]===et);const use=ex.length?ex:r;return{v:med(use.map(z=>+z[2]))*(ex.length?1:f),n:use.length,src:'la liste de prix moyens',d:null,lvl:2}};
+ let r=null;
+ if(b&&c){const a=sold.filter(x=>same(brandOf(x),b)&&same(catOf(x),c));r=pick(a,a.length?'tes ventes '+catOf(a[0])+' '+brandOf(a[0]):'')}
+ if(!r&&b&&c)r=ref(1,1);
+ if(!r&&b){const a=sold.filter(x=>same(brandOf(x),b));if(a.length>=2)r=pick(a,'tes ventes '+brandOf(a[0]))}
+ if(!r&&c){const a=sold.filter(x=>same(catOf(x),c));if(a.length>=2)r=pick(a,'tes ventes de '+catOf(a[0]))}
+ if(!r&&b)r=ref(1,0);if(!r&&c&&!b)r=ref(0,1);
+ if(!r&&sold.length){r=pick(sold,'ta moyenne générale');r.lvl=3}
+ if(r)r.v=Math.round(r.v);return r}
+function dealOut(){const p=+String(CD.p).replace(',','.')||0,r=estimate(CD.b,CD.c,CD.et);
+ if(!CD.b&&!CD.c)return'<div class="m" style="margin-top:12px">Indique au moins la marque ou la catégorie.</div>';
+ if(!r)return'<div class="m" style="margin-top:12px">Pas encore assez de ventes pour estimer. Enregistre tes ventes : le coach apprend avec elles.</div>';
+ const mx=Math.floor(r.v/2),rat=p>0?r.v/p:0,cls=!p?'':rat>=2?'ok':rat>=1.5?'mid':'no',lab=!p?'':rat>=2?'Bonne affaire':rat>=1.5?'Moyen':'Pas rentable';
+ let h=p?'<div class="vd '+cls+'"><b class="big">'+lab+'</b><div class="m" style="margin-top:4px">Revente estimée '+(Math.round(rat*10)/10).toString().replace('.',',')+' fois le prix d\'achat</div>':'<div class="vd mid" style="background:var(--cd);border-color:var(--bd)">';
+ h+='<div style="margin-top:10px"><div class="kv"><span>Revente estimée</span><b>'+eur0(r.v)+'</b></div>'+(p?'<div class="kv"><span>Bénéfice estimé</span><b>'+(r.v-p>=0?'+':'')+eur0(r.v-p)+'</b></div>':'')+'<div class="kv"><span>Prix max à payer (x2)</span><b>'+eur0(mx)+'</b></div>'+(r.d!=null?'<div class="kv"><span>Délai de vente habituel</span><b>'+r.d+' j</b></div>':'')+'</div>';
+ h+='<div class="m" style="margin-top:8px">D\'après '+esc(r.src)+(r.lvl==3?' : estimation approximative':'')+(CD.et&&ETF[CD.et]!==1&&r.lvl!=2?', ajustée selon l\'état':'')+'.</div></div>';
+ if(p)h+='<button class="btn w" style="margin-top:10px" data-cadd>Je l\'achète : ajouter au stock</button>';
+ return h}
+function priceOut(){const r=estimate(AD.b,AD.a,AD.et);if(!r||(!AD.b&&!AD.a))return'';const aff=Math.ceil(r.v*1.15),pl=Math.max(1,Math.floor(r.v*.85));
+ return'<div class="c"><h2>Prix conseillé</h2><div style="margin-top:8px"><div class="kv"><span>Prix d\'affichage</span><b>'+eur0(aff)+'</b></div><div class="kv"><span>Ne descends pas sous</span><b>'+eur0(pl)+'</b></div></div><div class="m" style="margin-top:6px">D\'après '+esc(r.src)+(r.lvl==3?' : approximatif':'')+'. L\'affichage laisse de la marge pour les offres.</div></div>'}
+function vCoach(){const seg='<h1>Coach</h1><div class="seg" style="margin-top:10px"><button class="'+(CM=='deal'?'on':'')+'" data-cm="deal">Bonne affaire ?</button><button class="'+(CM=='ad'?'on':'')+'" data-cm="ad">Annonce</button></div>';
+ if(CM=='ad')return seg+vAd().replace(/^<h1>Annonce<\/h1>/,'');
+ const x=CD,inp=(k,l,ph,list,im)=>`<label class="f">${l}<input data-cd="${k}" value="${esc(x[k])}" placeholder="${esc(ph)}"${list?` list="${list}"`:''}${im?' inputmode="decimal"':''} autocomplete="off"></label>`;
+ return seg+`<div class="sub">Avant d'acheter, vérifie si l'article vaut le coup. Objectif : revendre au moins 2 fois le prix d'achat.</div><div class="c">
+ <div class="two" style="margin-top:-12px">${inp('b','Marque','Ralph Lauren','dlb')}${inp('c','Catégorie','Pull','dlc')}</div>
+ <div class="two"><label class="f">État<select data-cd="et"><option value=""${x.et?'':' selected'}>-</option>${ETATS.map(e=>`<option${x.et===e?' selected':''}>${e}</option>`).join('')}</select></label>${inp('p','Prix demandé (€)','10','',1)}</div>
+ <div id="cdo">${dealOut()}</div></div>
+ <datalist id="dlc">${allCats().map(c=>`<option value="${esc(c)}">`).join('')}</datalist><datalist id="dlb">${allBrands().map(c=>`<option value="${esc(c)}">`).join('')}</datalist>`}
+
 /* ---------- Annonce ---------- */
 let AD={id:null,a:'',b:'',t:'',co:'',et:'',ma:'',me:'',de:''};
 function fill(tpl,v){const map={article:v.a,marque:v.b,taille:v.t,couleur:v.co,etat:v.et,matiere:v.ma,mesures:v.me,details:v.de};
@@ -322,20 +367,20 @@ function vAd(){const st=items().filter(x=>!SOLD(x.s)),x=AD,T=fill(tplT(),x),Dd=f
  <div class="two">${inp('co','Couleur','-')}<label class="f">État<select data-ad="et"><option value=""${x.et?'':' selected'}>-</option>${ETATS.map(e=>`<option${x.et===e?' selected':''}>${e}</option>`).join('')}</select></label></div>
  <div class="two">${inp('ma','Matière','-')}${inp('me','Mesures','-')}</div>
  <label class="f">Détails, défauts<textarea data-ad="de" placeholder="-">${esc(x.de)}</textarea></label></div>
- <div class="c"><div class="hd" style="margin:0"><h2>Titre</h2><button class="lk" data-copy="t">Copier</button></div><div class="out" id="adT">${esc(T)}</div>
+ <div id="adP">${priceOut()}</div><div class="c"><div class="hd" style="margin:0"><h2>Titre</h2><button class="lk" data-copy="t">Copier</button></div><div class="out" id="adT">${esc(T)}</div>
  <div class="hd" style="margin:14px 0 0"><h2>Description</h2><button class="lk" data-copy="d">Copier</button></div><div class="out" id="adD">${esc(Dd)}</div>
  ${AD.id?`<button class="btn w" style="margin-top:14px" data-adsave>Enregistrer dans l'article</button>`:''}
  <div style="display:flex;gap:8px;margin-top:10px"><button class="btn g" style="flex:1" data-adnew>Nouvelle annonce</button><button class="btn g" style="flex:1" data-settings="tpl">Modifier les modèles</button></div></div>
  <datalist id="dlc">${allCats().map(c=>`<option value="${esc(c)}">`).join('')}</datalist><datalist id="dlb">${allBrands().map(c=>`<option value="${esc(c)}">`).join('')}</datalist>`;
  return h}
-function adRefresh(){const T=$('#adT'),Dd=$('#adD');if(T)T.textContent=fill(tplT(),AD);if(Dd)Dd.textContent=fill(tplD(),AD)}
+function adRefresh(){const T=$('#adT'),Dd=$('#adD'),P=$('#adP');if(P)P.innerHTML=priceOut();if(T)T.textContent=fill(tplT(),AD);if(Dd)Dd.textContent=fill(tplD(),AD)}
 async function copyTxt(t){try{await navigator.clipboard.writeText(t);toast('Copié')}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Copié')}catch(x){toast('Copie impossible')}a.remove()}}
 
 /* ---------- Rendu ---------- */
 function render(){
- const v=$('#v'),ae=document.activeElement,typing=(tab==='ad'&&ae&&ae.dataset&&ae.dataset.ad)||(tab==='stock'&&ae&&ae.id==='srch');
- if(!typing){v.innerHTML=(tab==='home'?vHome():tab==='stock'?vStock():tab==='ad'?vAd():tab==='sales'?vSales():vStats());if(tab==='stock')applyQ()}
- $('#nv').innerHTML=[['home','Accueil'],['stock','Stock'],['sales','Ventes'],['stats','Stats'],['ad','Annonce']].map(([k,t])=>`<button class="${k===tab?'on':''}" data-tab="${k}">${t}</button>`).join('');
+ const v=$('#v'),ae=document.activeElement,typing=(tab==='ad'&&ae&&ae.dataset&&(ae.dataset.ad||ae.dataset.cd))||(tab==='stock'&&ae&&ae.id==='srch');
+ if(!typing){v.innerHTML=(tab==='home'?vHome():tab==='stock'?vStock():tab==='ad'?vCoach():tab==='sales'?vSales():vStats());if(tab==='stock')applyQ()}
+ $('#nv').innerHTML=[['home','Accueil'],['stock','Stock'],['sales','Ventes'],['stats','Stats'],['ad','Coach']].map(([k,t])=>`<button class="${k===tab?'on':''}" data-tab="${k}">${t}</button>`).join('');
  const key=tab+per;if(tab==='home'&&key!==animK){animK=key;count()}else if(tab!=='home')animK='';
 }
 function applyQ(){const nq=norm(q.trim()),rows=document.querySelectorAll('#v .row[data-q]');let first=true;rows.forEach(r=>{const ok=!nq||r.dataset.q.includes(nq);r.hidden=!ok;r.style.borderTop=ok&&first?'0':'';if(ok)first=false});const nm=$('#noq');if(nm)nm.hidden=!first||!rows.length}
@@ -456,6 +501,8 @@ document.addEventListener('click',async e=>{
  if(d.gdel!==undefined){readGoals();E.list.splice(+d.gdel,1);openSheet(goalsForm());return}
  if('gsave' in d){readGoals();S.goals=E.list.slice(0,4);closeSheet();save();render();toast('Objectifs enregistrés');return}
  if(d.copy){copyTxt(d.copy==='t'?fill(tplT(),AD):fill(tplD(),AD));return}
+ if(d.cm){CM=d.cm;render();return}
+ if('cadd' in d){const nm=[CD.c,CD.b].filter(Boolean).join(' ');editItem(null,{n:nm,c:CD.c||undefined,b:CD.b||undefined,a:+String(CD.p).replace(',','.')||null,p:Math.ceil((estimate(CD.b,CD.c,CD.et)||{v:0}).v*1.15)||null});return}
  if('adnew' in d){AD={id:null,a:'',b:'',t:'',co:'',et:'',ma:'',me:'',de:''};render();return}
  if('adsave' in d){const x=S.items[AD.id];if(!x)return;const ad={a:AD.a,b:AD.b,t:AD.t,co:AD.co,et:AD.et,ma:AD.ma,me:AD.me,de:AD.de};put('items',AD.id,{...x,ad,b:x.b||AD.b||undefined});toast('Enregistré dans l\'article');return}
  if(d.settings!==undefined){delArm=false;openSheet(settingsForm(d.settings));if(d.settings==='tpl'){const t=$('#tplbox');if(t)t.scrollIntoView()}return}
@@ -465,12 +512,12 @@ document.addEventListener('click',async e=>{
  if('retuto' in d){closeSheet();OB={i:1,name:S.cfg.name||'',start:S.cfg.start||TODAY,sells:S.cfg.sells||['vet'],treso:'',goals:{bn:100,n:10}};openOb();return}
  if('wipe' in d){if(!delArm){delArm=true;const sn=$('#sn').value;openSheet(settingsForm());$('#sn').value=sn;return}S={items:{},tasks:{},goals:[],treso:null,cfg:{}};await phClear();save();closeSheet();OB={i:0,name:'',start:TODAY,sells:['vet'],treso:'',goals:{bn:100,n:10}};openOb();return}
 });
-document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.ad;if(k){AD[k]=e.target.value;adRefresh()}
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.ad;if(k){AD[k]=e.target.value;adRefresh()}const kc=e.target.dataset&&e.target.dataset.cd;if(kc){CD[kc]=e.target.value;const o=$('#cdo');if(o)o.innerHTML=dealOut()}
  if(e.target.id==='srch'){q=e.target.value;applyQ()}});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if($('#lb').style.display==='flex'){$('#lb').style.display='none';return}if($('#sh').style.display==='block')closeSheet()});
 const refreshDay=()=>{const t=iso(new Date());if(t!==TODAY){TODAY=t;YM=t.slice(0,7);YR=t.slice(0,4);render()}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDay()});window.addEventListener('focus',refreshDay);setInterval(refreshDay,60000);
-document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.ad;if(k){AD[k]=e.target.value;adRefresh()}
+document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.ad;if(k){AD[k]=e.target.value;adRefresh()}const kc=e.target.dataset&&e.target.dataset.cd;if(kc){if(CD[kc]!==e.target.value){CD[kc]=e.target.value;const o=$('#cdo');if(o)o.innerHTML=dealOut()}}
  if(e.target.dataset&&'adsel' in e.target.dataset){const id=e.target.value;if(id)adFrom(id);else AD.id=null;render();return}
  if(e.target.id==='impf'&&e.target.files[0])readImport(e.target.files[0]);
  if(e.target.id==='fph'&&e.target.files[0])onPhoto(e.target.files[0]);
