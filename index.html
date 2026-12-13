@@ -96,7 +96,8 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 #toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:99px;font-weight:600;z-index:70;display:none;white-space:nowrap}
 .home .top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:4px 0 10px}
 .home .top h1{margin:0;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.home .top .m{text-align:right;flex:none}
+.home .top .m{text-align:right;flex:none;margin-left:auto}
+.gear{flex:none;background:none;border:0;color:var(--mu);font-size:20px;line-height:1;padding:2px 0 2px 6px;align-self:center}
 .home .seg{margin-bottom:8px;padding:3px}.home .seg button{padding:7px 0}
 .home .c{padding:12px 14px;margin-bottom:8px}
 .home .hd{margin-bottom:4px}
@@ -141,7 +142,7 @@ const $=s=>document.querySelector(s);
 /* Hauteur réelle de l'écran (corrige un bug d'iPhone en mode app installée) */
 function fixH(){const a=document.getElementById('app');if(!a)return;let h=window.innerHeight;const portrait=window.innerWidth<window.innerHeight;if(navigator.standalone&&portrait&&screen.height>h)h=screen.height;a.style.height=h+'px'}
 fixH();['resize','orientationchange','pageshow','focus'].forEach(n=>window.addEventListener(n,()=>{fixH();setTimeout(fixH,300)}));document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fixH,100)});
-const APPV='1.9';
+const APPV='1.10';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const eur=n=>(Math.round((+n||0)*100)/100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
 const eur0=n=>Math.round(+n||0).toLocaleString('fr-FR')+' €';
@@ -238,7 +239,7 @@ function autoTasks(){const r=[];items().forEach(x=>{if(x.s==='envoi')r.push({k:'
 function vHome(){
  const k=stats(per),gs=S.goals||[];
  const d=new Date(),ds=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
- let h=`<div class="home"><div class="top"><h1>${esc(S.cfg.name||'Ma boutique')}</h1><span class="m">${esc(ds.charAt(0).toUpperCase()+ds.slice(1))}</span></div>
+ let h=`<div class="home"><div class="top"><h1>${esc(S.cfg.name||'Ma boutique')}</h1><span class="m">${esc(ds.charAt(0).toUpperCase()+ds.slice(1))}</span><button class="gear" data-settings aria-label="Réglages">⚙️</button></div>
  <div class="seg">${[['mois','Ce mois'],['annee','Année'],['total','Total']].map(([p,l])=>`<button class="${p===per?'on':''}" data-per="${p}">${l}</button>`).join('')}</div>
  <div class="tiles"><div class="tile"><b class="cnt" data-to="${k.ca}" data-u="€">${eur0(k.ca)}</b><span>Chiffre d'affaires</span></div><div class="tile hi"><b class="cnt" data-to="${k.bn}" data-u="€">${eur0(k.bn)}</b><span>Bénéfice</span></div><div class="tile"><b class="cnt" data-to="${k.n}">${k.n}</b><span>Vendus</span></div></div>`;
  const le=S.cfg.lastExp,nIt=items().length;
@@ -475,7 +476,7 @@ function taskForm(){const t=E;return`<div class="hd"><h2>${t.id?'Modifier la tâ
  <div class="two"><label class="f">${t.r?'À partir du':'Pour le'}<input id="td" type="date" value="${esc(t.d)}"></label><label class="f">Heure (facultatif)<input id="th" type="time" value="${esc(t.h||'')}"></label></div>
  <label class="f">Répétition<select id="tr" data-trep>${Object.entries(REP).map(([k,v])=>`<option value="${k}"${(t.r||'')===k?' selected':''}>${v}</option>`).join('')}</select></label>
  <div id="twd" class="chips" style="margin-top:8px;${t.r==='c'?'':'display:none'}">${WD.map((w,i)=>`<button class="chip${(t.rd||[]).includes(i)?' on':''}" data-twd="${i}">${w}</button>`).join('')}</div>
- ${t.h?`<div class="m" style="margin-top:8px">${lsG('push')==='1'?'🔔 Tu recevras une notification à '+esc(t.h)+'.':'Active les notifications dans les Réglages pour être prévenu à l\'heure.'}</div>`:''}
+ <div id="tpn" style="margin-top:10px">${lsG('push')==='1'?'<div class="m">🔔 Notifications activées : tu seras prévenu à l\'heure choisie.</div>':pushOk()?'<div class="m">Mets une heure et active les notifications pour être prévenu.</div><button class="btn g w" style="margin-top:8px" data-pon>🔔 Activer les notifications</button>':''}</div>
  <div style="display:flex;gap:8px;margin-top:18px"><button class="btn" style="flex:1" data-tsave>Enregistrer</button>${t.id?`<button class="btn d" data-tdel>Supprimer</button>`:''}</div>`}
 function settingsForm(focus){return`<div class="hd"><h2>Réglages</h2><button class="lk" data-close>Fermer</button></div>
  <label class="f">Nom de la boutique<input id="sn" value="${esc(S.cfg.name||'')}" placeholder="Ma boutique"></label>
@@ -513,6 +514,7 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest('button,[data-edit],[data-tedit],[data-gostock],#lb,#ov');if(!b)return;const d=b.dataset;
  if(b.id==='lb'){$('#lb').style.display='none';return}
  if(b.id==='ov'){closeSheet();return}
+ if('pon' in d&&$('#tpn')){b.disabled=true;try{await pushOn();$('#tpn').innerHTML='<div class="m">🔔 Notifications activées : tu seras prévenu à l\'heure choisie.</div>';toast('Notifications activées')}catch(x){toast(x.message||'Erreur');b.disabled=false}return}
  if('pon' in d||'poff' in d||'ptest' in d){const keep=[$('#sn').value,$('#stt').value,$('#std').value];try{if('pon' in d){b.disabled=true;await pushOn();toast('Notifications activées')}else if('poff' in d){await pushOff();toast('Notifications désactivées')}else{await pcall('/test',{device:devId(),app:'Resell'});toast('Notification envoyée')}}catch(x){toast(x.message||'Erreur');b.disabled=false}if(!('ptest' in d)){openSheet(settingsForm());$('#sn').value=keep[0];$('#stt').value=keep[1];$('#std').value=keep[2]}return}
  if(d.ob){obRead();if(d.ob==='done'){obFinish();return}if(d.ob==='skip')OB.treso='';if(OB.i===1&&!OB.name){toast('Donne un nom à ta boutique');return}OB.i++;rOb();return}
  if(d.obsell){obRead();const k=d.obsell;OB.sells=OB.sells.includes(k)?OB.sells.filter(x=>x!==k):OB.sells.concat(k);rOb();return}
