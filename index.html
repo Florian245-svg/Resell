@@ -143,7 +143,13 @@ const $=s=>document.querySelector(s);
 /* Hauteur réelle de l'écran (corrige un bug d'iPhone en mode app installée) */
 function fixH(){const a=document.getElementById('app');if(!a)return;let h=window.innerHeight;const portrait=window.innerWidth<window.innerHeight;if(navigator.standalone&&portrait&&screen.height>h)h=screen.height;a.style.height=h+'px'}
 fixH();['resize','orientationchange','pageshow','focus'].forEach(n=>window.addEventListener(n,()=>{fixH();setTimeout(fixH,300)}));document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fixH,100)});
-const APPV='1.13';
+const APPV='1.14';
+/* Nouveautés montrées une fois à l'ouverture après une mise à jour.
+   À chaque mise à jour : ajouter une entrée en haut (seulement les ajouts et améliorations, jamais les suppressions). */
+const NEWS=[
+ {v:'1.14',l:['Ce petit résumé s\'affiche après chaque mise à jour.','Tâches : choisis une heure et une répétition (chaque jour, semaine, mois ou jours choisis).','Notifications à l\'heure de tes tâches, même app fermée : active-les avec la roue ⚙️ de l\'Accueil.','Objectifs : « + Ajouter » pour en créer un seul, et une date d\'échéance avec les jours restants.','Tâches automatiques : touche-les pour changer leur nom ou les masquer.']}
+];
+const vNum=v=>String(v||'0').split('.').map(Number).reduce((a,n,i)=>a+n/Math.pow(1000,i),0);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const eur=n=>(Math.round((+n||0)*100)/100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
 const eur0=n=>Math.round(+n||0).toLocaleString('fr-FR')+' €';
@@ -524,7 +530,7 @@ function rOb(){const i=OB.i,dots=`<div class="stepdots">${[1,2,3,4,5].map(n=>`<i
  else h=`${dots}<h1>C'est prêt !</h1>${isStandalone()?'<p>Tout est en place. Ajoute ton premier article depuis l\'onglet Stock.</p>':`<p>Pour l'avoir comme une vraie app, installe-la sur ton écran d'accueil :</p><div class="c" style="margin-top:12px"><b>Sur iPhone (Safari)</b><div class="m" style="margin-top:4px;font-size:14px">Touche le bouton de partage, puis « Sur l'écran d'accueil », puis « Ajouter ».</div></div><div class="c"><b>Sur Android (Chrome)</b><div class="m" style="margin-top:4px;font-size:14px">Touche les trois points en haut à droite, puis « Installer l'application » ou « Ajouter à l'écran d'accueil ».</div></div>`}<p style="margin-top:10px">Pense à exporter une sauvegarde de temps en temps : l'app te le rappellera.</p><div class="obact"><button class="btn w" data-ob="done">Ouvrir ma boutique</button></div>`;
  $('#obi').innerHTML=h;$('#ob').scrollTop=0}
 function obRead(){const g=id=>{const e=$('#'+id);return e?e.value:null};if(OB.i===1){OB.name=(g('obn')||'').trim();OB.start=g('obs')||TODAY}if(OB.i===3)OB.treso=g('obt')||'';document.querySelectorAll('[data-obgv]').forEach(e=>OB.goals[e.dataset.obgv]=parseFloat(e.value)||0)}
-function obFinish(){S.cfg={...S.cfg,done:true,name:OB.name||S.cfg.name||'Ma boutique',start:OB.start,sells:OB.sells.length?OB.sells:['vet']};
+function obFinish(){lsS('seen',APPV);S.cfg={...S.cfg,done:true,name:OB.name||S.cfg.name||'Ma boutique',start:OB.start,sells:OB.sells.length?OB.sells:['vet']};
  const t=parseFloat(String(OB.treso).replace(',','.'));if(!isNaN(t))S.treso=Math.round((t-flow())*100)/100;
  const GL={bn:['bn','mois'],ca:['ca','mois'],n:['n','mois'],ligne:['ligne','total']};S.goals=Object.entries(OB.goals).slice(0,4).map(([k,v])=>({type:GL[k][0],per:GL[k][1],target:v||0,label:''}));
  save();closeOb();tab='home';render()}
@@ -606,6 +612,8 @@ document.addEventListener('change',e=>{if(e.target.id==='tr'){const w=$('#twd');
 render();phLoad();
 if(!S.cfg.done)openOb();
 syncSoon();
+if(S.cfg.done){const seen=lsG('seen'),nw=NEWS.filter(n=>vNum(n.v)>vNum(seen||'1.13'));lsS('seen',APPV);
+ if(nw.length)setTimeout(()=>openSheet(`<div class="hd"><h2>Nouveautés</h2><button class="lk" data-close>Fermer</button></div><div class="m">Resell version ${APPV}</div><ul style="margin:12px 0 0;padding-left:20px;line-height:1.5">${nw.flatMap(n=>n.l).map(x=>`<li style="margin-bottom:6px">${esc(x)}</li>`).join('')}</ul><button class="btn w" style="margin-top:14px" data-close>C'est noté</button>`),2500)}
 if(S.cfg.done){const h=$('#hi');h.textContent=(new Date().getHours()>=18?'Bonsoir':'Bonjour')+', '+(S.cfg.name||'Ma boutique')+' 👋';h.style.display='flex';setTimeout(()=>{h.classList.add('off');setTimeout(()=>h.remove(),450)},2000)}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }

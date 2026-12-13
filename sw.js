@@ -1,5 +1,5 @@
 // Resell : fonctionne hors connexion. Change VERSION à chaque mise à jour.
-const VERSION = "resell-v14";
+const VERSION = "resell-v15";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
