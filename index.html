@@ -143,7 +143,7 @@ const $=s=>document.querySelector(s);
 /* Hauteur réelle de l'écran (corrige un bug d'iPhone en mode app installée) */
 function fixH(){const a=document.getElementById('app');if(!a)return;let h=window.innerHeight;const portrait=window.innerWidth<window.innerHeight;if(navigator.standalone&&portrait&&screen.height>h)h=screen.height;a.style.height=h+'px'}
 fixH();['resize','orientationchange','pageshow','focus'].forEach(n=>window.addEventListener(n,()=>{fixH();setTimeout(fixH,300)}));document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fixH,100)});
-const APPV='1.12';
+const APPV='1.13';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const eur=n=>(Math.round((+n||0)*100)/100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
 const eur0=n=>Math.round(+n||0).toLocaleString('fr-FR')+' €';
@@ -236,15 +236,15 @@ function reminders(){const out=[],now=Date.now(),max=now+60*864e5;
    if(at>now-60000&&at<max)out.push({id:(id+'_'+k).slice(0,64),at,title:'Resell',body:t.t+' · '+t.h,url:'./'});if(!t.r)break}}
  const cnt={post:ac('post').off?0:items().filter(x=>x.s==='stock').length,send:ac('send').off?0:items().filter(x=>x.s==='envoi').length,old:ac('old').off?0:items().filter(x=>x.s==='ligne'&&x.dl&&days(x.dl,TODAY)>=oldJ()).length};
  const body={post:n=>aName('post')+' · '+n+' pas en ligne',send:n=>n>1?n+' colis à envoyer':aName('send'),old:n=>aName('old')+' · '+n+' article'+(n>1?'s':'')};
- for(const k in cnt){const h=AUTO_H[k];if(!h||!cnt[k])continue;const[hh,mm]=h.split(':').map(Number);
-  for(let i=0;i<30;i++){const kk=addD(TODAY,i);if(k==='post'&&i===0&&lsG('post')===TODAY)continue;const d=kD(kk);d.setHours(hh,mm,0,0);const at=d.getTime();if(at>now-60000)out.push({id:'auto-'+k+'_'+kk,at,title:'Resell',body:body[k](cnt[k]),url:'./'})}}
+ for(const k in cnt){const A=AUTO_H[k];if(!A||!cnt[k])continue;
+  for(let i=0;i<A.j;i++){const kk=addD(TODAY,i);if(k==='post'&&i===0&&lsG('post')===TODAY)continue;for(const h of A.h){const[hh,mm]=h.split(':').map(Number),d=kD(kk);d.setHours(hh,mm,0,0);const at=d.getTime();if(at>now-60000)out.push({id:'auto-'+k+'_'+kk+'_'+h.slice(0,2),at,title:'Resell',body:body[k](cnt[k]),url:'./'})}}}
  return out.sort((a,b)=>a.at-b.at).slice(0,200)}
 async function syncRem(){if(lsG('push')!=='1')return;await pcall('/schedule',{device:devId(),reminders:reminders()})}
 let syT;function syncSoon(){clearTimeout(syT);syT=setTimeout(()=>syncRem().catch(e=>console.warn('Rappels',e)),800)}
 
 const AUTO={post:['Poster un article','Tous les jours, tant que des articles du stock ne sont pas en ligne.'],send:['Envoyer le colis','Pour chaque vente à expédier.'],old:['Baisser le prix ou republier','Pour les articles en ligne depuis longtemps.']};
-/* Heure du rappel de chaque tâche automatique (null = pas de notification). */
-const AUTO_H={post:null,send:null,old:null};
+/* Heures des rappels des tâches automatiques, et sur combien de jours les programmer. */
+const AUTO_H={post:{h:['18:00'],j:30},send:{h:['08:00','10:00','12:00','14:00','16:00','18:00','20:00'],j:3},old:{h:['18:00'],j:30}};
 const ac=k=>((S.cfg.auto||{})[k])||{},aName=k=>ac(k).t||AUTO[k][0],oldJ=()=>+ac('old').j||30;
 function autoTasks(){const r=[],sd=!ac('send').off,od=!ac('old').off;items().forEach(x=>{if(sd&&x.s==='envoi')r.push({k:'send',id:x.id,t:aName('send')+' : '+x.n,tag:'Colis'});if(od&&x.s==='ligne'&&x.dl&&days(x.dl,TODAY)>=oldJ())r.push({k:'old',id:x.id,t:aName('old')+' : '+x.n,tag:days(x.dl,TODAY)+' j'})});return r}
 function autoForm(k){const c=ac(k);return`<div class="hd"><h2>Tâche automatique</h2><button class="lk" data-close>Fermer</button></div><div class="m">${AUTO[k][1]}</div>
