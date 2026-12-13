@@ -98,7 +98,7 @@ button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 #lb p{margin:14px 0 0;font-weight:600;text-align:center}
 .ph{display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}
 .ph .th{width:76px;height:76px}
-#toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--cd3);color:var(--tx);border:1px solid rgba(255,255,255,.08);padding:11px 18px;border-radius:99px;font-weight:600;z-index:70;display:none;white-space:nowrap;box-shadow:0 12px 30px -8px rgba(0,0,0,.8);animation:tin .28s var(--ease)}
+#toast{position:fixed;left:50%;max-width:calc(100% - 32px);overflow:hidden;text-overflow:ellipsis;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--cd3);color:var(--tx);border:1px solid rgba(255,255,255,.08);padding:11px 18px;border-radius:99px;font-weight:600;z-index:70;display:none;white-space:nowrap;box-shadow:0 12px 30px -8px rgba(0,0,0,.8);animation:tin .28s var(--ease)}
 .home .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 16px}
 .home .top h1{margin:2px 0 0;font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .home .top .m{flex:none}
@@ -152,7 +152,24 @@ button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .c[data-tab]:active,.row[data-tab]:active{opacity:.8}
 .ck.pop{animation:pop .32s var(--ease)}
 .vin{animation:vin .24s var(--ease)}
-@keyframes vin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes vin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#toast.ok::before,#toast.err::before{display:inline-grid;place-items:center;width:20px;height:20px;margin-right:9px;border-radius:99px;font-size:12px;font-weight:800;vertical-align:-3px}
+#toast.ok::before{content:"✓";background:var(--ok);color:#06210f}
+#toast.err{border-color:rgba(239,143,128,.35)}#toast.err::before{content:"!";background:var(--dn);color:#2a0b07}
+#sh.out{animation:dn .18s ease-in forwards}#ov.out{animation:fo .18s ease-in forwards}
+@keyframes dn{to{transform:translateY(60px);opacity:0}}@keyframes fo{to{opacity:0}}
+.bad{border-color:var(--dn)!important;box-shadow:0 0 0 3px var(--dns)!important;animation:shk .3s}
+@keyframes shk{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.nw{animation:nw 1.4s var(--ease)}
+@keyframes nw{0%{background:var(--acs);transform:scale(.98)}20%{transform:none}100%{background:transparent}}
+.bar i{transform-origin:left}
+.vin .bar i{animation:grow .7s var(--ease) both}@keyframes grow{from{transform:scaleX(0)}}
+.vin .mo i{animation:growy .7s var(--ease) both;transform-origin:bottom}@keyframes growy{from{transform:scaleY(0)}}
+button,.chip,.st,.lk{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+html{-webkit-text-size-adjust:100%}
+#sh{max-height:min(90%,calc(var(--vvh,100vh) - 16px))}
+.btn:disabled{opacity:.45;pointer-events:none}
+.chip:not(.on):active,.seg button:not(.on):active,nav button:not(.on):active{background:rgba(255,255,255,.05)}
 @keyframes pop{0%{transform:scale(.8)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
 @keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
 @keyframes fd{from{opacity:0}to{opacity:1}}
@@ -183,10 +200,11 @@ const $=s=>document.querySelector(s);
 /* Hauteur réelle de l'écran (corrige un bug d'iPhone en mode app installée) */
 function fixH(){const a=document.getElementById('app');if(!a)return;let h=window.innerHeight;const portrait=window.innerWidth<window.innerHeight;if(navigator.standalone&&portrait&&screen.height>h)h=screen.height;a.style.height=h+'px'}
 fixH();['resize','orientationchange','pageshow','focus'].forEach(n=>window.addEventListener(n,()=>{fixH();setTimeout(fixH,300)}));document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fixH,100)});
-const APPV='1.17';
+const APPV='1.18';
 /* Nouveautés montrées une fois à l'ouverture après une mise à jour.
    À chaque mise à jour : ajouter une entrée en haut (seulement les ajouts et améliorations, jamais les suppressions). */
 const NEWS=[
+ {v:'1.18',l:['Confirmations plus claires : article ajouté ou modifié, vente enregistrée avec son bénéfice, tâche terminée.','Fenêtres et onglets plus fluides, boutons plus réactifs, champs à corriger signalés en rouge.']},
  {v:'1.17',l:['Nouveau look plus premium : couleurs, cartes et boutons plus nets, animations discrètes.','Accueil repensé : ton bénéfice en grand, puis CA et ventes, ta trésorerie, et tes 3 dernières ventes.']},
  {v:'1.16',l:['Réglages › Rappels automatiques : choisis l\'heure des notifications pour poster, envoyer tes colis et baisser tes prix, ou coupe-les.']},
  {v:'1.15',l:['Active les notifications en un geste dès l\'ouverture de l\'app.']},
@@ -213,9 +231,11 @@ let S={items:{},tasks:{},goals:[],treso:null,cfg:{}},PH={},tab='home',per='mois'
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.items)S=x}catch(e){}
 S.tasks=S.tasks||{};S.goals=S.goals||[];S.cfg=S.cfg||{};
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Stockage plein : exporte une sauvegarde')}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Stockage plein : exporte une sauvegarde','err')}}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-let tt;function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(tt);tt=setTimeout(()=>e.style.display='none',2400)}
+let tt;function toast(t,k){const e=$('#toast');e.textContent=t;e.className=k||'';e.style.display='none';void e.offsetWidth;e.style.display='block';clearTimeout(tt);tt=setTimeout(()=>e.style.display='none',k==='err'?2800:2200)}
+/* Champ à corriger : contour rouge + focus, puis message */
+function bad(sel,msg){const f=$(sel);if(f){f.classList.remove('bad');void f.offsetWidth;f.classList.add('bad');f.focus();f.addEventListener('input',()=>f.classList.remove('bad'),{once:true})}toast(msg,'err')}
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 
 /* ---------- Photos (IndexedDB) ---------- */
@@ -420,20 +440,20 @@ function vStats(){
 async function shareOrDownload(name,txt,type){
  const blob=new Blob([txt],{type});
  try{const f=new File([blob],name,{type});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return true}}catch(e){if(e&&e.name==='AbortError')return false}
- try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true}catch(e){toast('Export impossible ici');return false}}
+ try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true}catch(e){toast('Export impossible ici','err');return false}}
 async function exportData(kind){
  const d=TODAY;
  if(kind==='csv'){const c=v=>{v=v==null?'':String(v);return/[";\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};const n=v=>v==null||v===''?'':String(v).replace('.',',');
   const rows=[['Article','Catégorie','Marque','Statut','Achat','Prix visé','Vente','Frais','Bénéfice','Mise en ligne','Vente le']].concat(items().map(x=>[x.n,cat(x),brand(x),(STS[x.s]||STS.stock)[0],n(x.a),n(x.p),n(x.v),n(x.f),SOLD(x.s)?n(Math.round(ben(x)*100)/100):'',x.dl||'',x.dv||x.yr||'']));
   await shareOrDownload('resell-'+d+'.csv','﻿'+rows.map(r=>r.map(c).join(';')).join('\r\n'),'text/csv');return}
  const txt=JSON.stringify({app:'resell',v:1,export:d,S,photos:PH});
- if(await shareOrDownload('resell-sauvegarde-'+d+'.json',txt,'application/json')){S.cfg.lastExp=TODAY;save();render();toast('Sauvegarde prête')}}
+ if(await shareOrDownload('resell-sauvegarde-'+d+'.json',txt,'application/json')){S.cfg.lastExp=TODAY;save();render();toast('Sauvegarde prête','ok')}}
 function pickImport(){$('#impf').value='';$('#impf').click()}
-function readImport(file){const fr=new FileReader();fr.onload=()=>{let o;try{o=JSON.parse(fr.result)}catch(e){toast('Fichier illisible');return}
+function readImport(file){const fr=new FileReader();fr.onload=()=>{let o;try{o=JSON.parse(fr.result)}catch(e){toast('Fichier illisible','err');return}
  const res=convert(o);if(!res){toast('Ce fichier n\'est pas une sauvegarde');return}
  const n=Object.keys(res.S.items).length,has=Object.keys(S.items).length;
  openSheet(`<h2>Importer</h2><div class="calc" style="margin-top:12px">${n} article${n>1?'s':''} · ${Object.keys(res.S.tasks).length} tâche(s) · ${res.S.goals.length} objectif(s)${res.nph?` · ${res.nph} photo(s)`:''}</div>${res.lost?`<div class="m" style="margin-top:8px">${res.lost} photo(s) restée(s) sur l'ancienne version ne peuvent pas être récupérées.</div>`:''}${has?`<div class="m" style="margin-top:8px;color:var(--wa)">Les ${has} article(s) actuellement dans l'app seront remplacés.</div>`:''}<div style="display:flex;gap:8px;margin-top:18px"><button class="btn" style="flex:1" id="impok">Importer</button><button class="btn g" style="flex:1" data-close>Annuler</button></div>`);
- $('#impok').onclick=async()=>{const keep=S.cfg;S=res.S;S.cfg={...keep,...(res.S.cfg||{}),done:true};await phClear();for(const id in res.photos)await phPut(id,res.photos[id]);save();closeSheet();closeOb();render();toast('Données importées');if(!S.cfg.name)setTimeout(()=>{openSheet(settingsForm());toast('Donne un nom à ta boutique')},600)}};fr.readAsText(file)}
+ $('#impok').onclick=async()=>{const keep=S.cfg;S=res.S;S.cfg={...keep,...(res.S.cfg||{}),done:true};await phClear();for(const id in res.photos)await phPut(id,res.photos[id]);save();closeSheet();closeOb();render();toast('Données importées','ok');if(!S.cfg.name)setTimeout(()=>{openSheet(settingsForm());toast('Donne un nom à ta boutique')},600)}};fr.readAsText(file)}
 function convert(o){if(!o||typeof o!=='object')return null;
  if(o.app==='resell'&&o.S&&o.S.items){const S2=o.S;S2.tasks=S2.tasks||{};S2.goals=S2.goals||[];S2.cfg=S2.cfg||{};return{S:S2,photos:o.photos||{},nph:Object.keys(o.photos||{}).length,lost:0}}
  if(o.items&&typeof o.items==='object'){/* ancienne version créée dans Claude */
@@ -517,7 +537,7 @@ function vAd(){const st=items().filter(x=>!SOLD(x.s)),x=AD,T=fill(tplT(),x),Dd=f
  <datalist id="dlc">${allCats().map(c=>`<option value="${esc(c)}">`).join('')}</datalist><datalist id="dlb">${allBrands().map(c=>`<option value="${esc(c)}">`).join('')}</datalist>`;
  return h}
 function adRefresh(){const T=$('#adT'),Dd=$('#adD'),P=$('#adP');if(P)P.innerHTML=priceOut();if(T)T.textContent=fill(tplT(),AD);if(Dd)Dd.textContent=fill(tplD(),AD)}
-async function copyTxt(t){try{await navigator.clipboard.writeText(t);toast('Copié')}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Copié')}catch(x){toast('Copie impossible')}a.remove()}}
+async function copyTxt(t){try{await navigator.clipboard.writeText(t);toast('Copié','ok')}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Copié','ok')}catch(x){toast('Copie impossible','err')}a.remove()}}
 
 /* ---------- Rendu ---------- */
 function render(){
@@ -525,8 +545,19 @@ function render(){
  if(!typing){v.innerHTML=(tab==='home'?vHome():tab==='stock'?vStock():tab==='ad'?vCoach():tab==='sales'?vSales():vStats());if(tab==='stock')applyQ()}
  $('#nv').innerHTML=[['home','Accueil'],['stock','Stock'],['sales','Ventes'],['stats','Stats'],['ad','Coach']].map(([k,t])=>`<button class="${k===tab?'on':''}" data-tab="${k}">${t}</button>`).join('');
  const key=tab+per;if(tab==='home'&&key!==animK){animK=key;count()}else if(tab!=='home')animK='';
- if(tab!==rTab){rTab=tab;v.classList.remove('vin');void v.offsetWidth;v.classList.add('vin')}
+ if(tab!==rTab){rTab=tab;v.classList.remove('vin');void v.offsetWidth;v.classList.add('vin');SEEN=null}
+ /* Un article ou une tâche qui vient d'apparaître est mis en avant une fois */
+ const ids=[...v.querySelectorAll('[data-edit],[data-tedit]')].map(x=>x.dataset.edit||x.dataset.tedit);
+ if(SEEN&&SEEN.tab===tab+'|'+filt)ids.forEach(i=>{if(!SEEN.ids.has(i)){const el=v.querySelector(`[data-edit="${CSS.escape(i)}"],[data-tedit="${CSS.escape(i)}"]`);const row=el&&el.closest('.row,.task');if(row)row.classList.add('nw')}});
+ SEEN={tab:tab+'|'+filt,ids:new Set(ids)}
 }
+let SEEN=null;
+document.getElementById('v').addEventListener('animationend',e=>{if(e.target.id==='v')e.target.classList.remove('vin')});
+/* Anti double appui : un 2e appui sur le même bouton d'action en moins de 0,4 s est ignoré */
+let lastB=null,lastT=0;document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.btn,.pill,.ck');if(!b)return;const n=performance.now(),k=JSON.stringify(b.dataset)+'|'+b.className.replace(/ ?(on|pop)\b/g,'')+'|'+b.textContent.trim();if(k===lastB&&n-lastT<400){e.stopImmediatePropagation();e.preventDefault();return}lastB=k;lastT=n},true);
+/* Clavier iPhone : la fenêtre garde le champ visible et s'adapte à la place restante */
+document.addEventListener('focusin',e=>{const f=e.target;if(!f.matches||!f.matches('#sh input,#sh textarea,#sh select'))return;setTimeout(()=>{try{f.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}},300)});
+if(window.visualViewport){const vv=window.visualViewport,fitSh=()=>document.documentElement.style.setProperty('--vvh',Math.round(vv.height)+'px');vv.addEventListener('resize',fitSh);fitSh()}
 /* Petit rebond de la case cochée (retour visuel) */
 let rTab=tab;
 document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('.ck');if(!c||c.classList.contains('on'))return;const a=['data-tk','data-auto','data-post'].find(x=>c.hasAttribute(x));if(!a)return;const sel=a==='data-post'?'.ck[data-post]':a==='data-tk'?`.ck[data-tk="${CSS.escape(c.getAttribute(a))}"]`:`.ck[data-auto][data-id="${CSS.escape(c.getAttribute('data-id'))}"]`;setTimeout(()=>{const n=document.querySelector(sel);if(n)n.classList.add('pop')},0)},true);
@@ -535,8 +566,8 @@ function count(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)retur
  const f=t=>{const p=Math.min(1,(t-t0)/800),e=1-Math.pow(1-p,3);els.forEach(el=>{const to=+el.dataset.to;el.textContent=el.dataset.u?eur0(to*e):Math.round(to*e)});if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
 
 /* ---------- Feuille (formulaires) ---------- */
-function openSheet(h){$('#shi').innerHTML=h;$('#ov').style.display='block';$('#sh').style.display='block';$('#sh').scrollTop=0}
-function closeSheet(){$('#ov').style.display='none';$('#sh').style.display='none';E=null;delArm=false}
+let shT;function openSheet(h){clearTimeout(shT);const sh=$('#sh'),was=sh.style.display==='block'&&!sh.classList.contains('out');sh.classList.remove('out');$('#ov').classList.remove('out');$('#shi').innerHTML=h;$('#ov').style.display='block';if(!was){sh.style.display='none';void sh.offsetWidth}sh.style.display='block';sh.scrollTop=0}
+function closeSheet(){E=null;delArm=false;const sh=$('#sh');if(sh.style.display!=='block')return;if(matchMedia('(prefers-reduced-motion: reduce)').matches){$('#ov').style.display='none';sh.style.display='none';return}sh.classList.add('out');$('#ov').classList.add('out');clearTimeout(shT);shT=setTimeout(()=>{$('#ov').style.display='none';sh.style.display='none';sh.classList.remove('out');$('#ov').classList.remove('out')},180)}
 function itemForm(){
  const x=E,sold=SOLD(x.s);const b=(+x.v||0)-(+x.a||0)-(+x.f||0),tp=E._phdel?null:(E._th||(E.id&&thOf(E)));
  return`<div class="hd"><h2>${x.id?'Modifier l\'article':'Nouvel article'}</h2><button class="lk" data-close>Fermer</button></div>
@@ -553,13 +584,13 @@ function itemForm(){
 function readForm(){if(!$('#fn'))return;const g=id=>{const e=$('#'+id);return e?e.value:undefined};const num=v=>v===undefined?undefined:(v===''?null:Math.round(parseFloat(String(v).replace(',','.'))*100)/100);
  E.n=g('fn')??E.n;E.c=(g('fc')??E.c??'').trim();E.b=(g('fb')??E.b??'').trim();E.a=num(g('fa'))??null;E.p=num(g('fp'))??null;if($('#fv')){E.v=num(g('fv'));E.f=num(g('ff'))}}
 function editItem(id,preset){const x=id?{...S.items[id],id}:{n:'',a:null,p:null,s:'stock',da:TODAY,o:Date.now()};x._was=id?S.items[id].s:null;if(preset)Object.assign(x,preset);E=x;delArm=false;openSheet(itemForm());if(preset&&preset.s==='envoi'){const f=$('#fv');if(f){f.focus();f.select()}}}
-async function saveItem(){readForm();if(!E.n||!E.n.trim()){toast('Donne un nom à l\'article');return}
+async function saveItem(){readForm();if(!E.n||!E.n.trim()){bad('#fn','Donne un nom à l\'article');return}
  if(E.s==='ligne'&&!E.dl)E.dl=TODAY;if(SOLD(E.s)&&!E.dv&&!E.yr)E.dv=TODAY;if(SOLD(E.s)&&!E.v&&E.p)E.v=E.p;
  if(SOLD(E.s)&&!SOLD(E._was)&&!E._ok){const b=(+E.v||0)-(+E.a||0)-(+E.f||0);openSheet(`<h2>Confirmer la vente</h2><div class="calc" style="margin-top:14px"><b style="display:block;margin-bottom:6px">${esc(E.n)}</b>Vendu <b>${eur(E.v)}</b> · bénéfice <span class="${b>=0?'pos':'neg'}">${b>=0?'+':''}${eur(b)}</span></div><div style="display:flex;gap:8px;margin-top:18px"><button class="btn" style="flex:1" data-cok>Confirmer</button><button class="btn g" style="flex:1" data-cno>Annuler</button></div>`);return}
  const id=E.id||uid();if(E._th)await phPut(id,{th:E._th,ph:E._ph||E._th});if(E._phdel)await phDel(id);
- const o={...E};['id','_was','_ok','_th','_ph','_phdel'].forEach(k=>delete o[k]);Object.keys(o).forEach(k=>(o[k]===undefined||o[k]==='')&&delete o[k]);closeSheet();put('items',id,o);toast('Article enregistré')}
+ const o={...E};['id','_was','_ok','_th','_ph','_phdel'].forEach(k=>delete o[k]);Object.keys(o).forEach(k=>(o[k]===undefined||o[k]==='')&&delete o[k]);const sold=SOLD(o.s)&&!SOLD(E._was),isNew=!E.id;closeSheet();put('items',id,o);toast(sold?'Vente enregistrée · '+(ben(o)>=0?'+':'')+eur(ben(o)):isNew?'Article ajouté':'Article modifié','ok')}
 function shrink(file,max,sq){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const c=document.createElement('canvas'),w=img.naturalWidth,h=img.naturalHeight;if(sq){const m=Math.min(w,h);c.width=c.height=max;c.getContext('2d').drawImage(img,(w-m)/2,(h-m)/2,m,m,0,0,max,max)}else{const k=Math.min(1,max/Math.max(w,h));c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height)}URL.revokeObjectURL(u);res(c)};img.onerror=()=>{URL.revokeObjectURL(u);rej()};img.src=u})}
-async function onPhoto(file){readForm();toast('Photo en cours…');try{E._th=(await shrink(file,180,true)).toDataURL('image/jpeg',.72);E._ph=(await shrink(file,900,false)).toDataURL('image/jpeg',.72);delete E._phdel;openSheet(itemForm());toast('Photo ajoutée')}catch(e){toast('Impossible de lire cette photo')}}
+async function onPhoto(file){readForm();toast('Photo en cours…');try{E._th=(await shrink(file,180,true)).toDataURL('image/jpeg',.72);E._ph=(await shrink(file,900,false)).toDataURL('image/jpeg',.72);delete E._phdel;openSheet(itemForm());toast('Photo ajoutée','ok')}catch(e){toast('Impossible de lire cette photo','err')}}
 function zoom(src,t){$('#lbi').src=src;$('#lbt').textContent=t||'';$('#lb').style.display='flex'}
 function goalsForm(){const gs=E.list;return`<div class="hd"><h2>Objectifs</h2><button class="lk" data-close>Fermer</button></div><div class="m">${E.add?'Nouvel objectif.':'Jusqu\'à 4 objectifs.'}</div>
  ${gs.map((g,i)=>`<div class="c" style="margin-top:10px;background:var(--bg)"><div class="two"><label class="f">Type<select data-gi="${i}" data-gk="type">${Object.entries(GT).map(([k,v])=>`<option value="${k}"${g.type===k?' selected':''}>${v[0]}</option>`).join('')}</select></label>
@@ -617,11 +648,11 @@ document.addEventListener('click',async e=>{
  if(b.id==='ov'){closeSheet();return}
  if(d.remt){const k=d.remt,r=rem(k);S.cfg.rem={...(S.cfg.rem||{}),[k]:{...((S.cfg.rem||{})[k]||{}),on:!r.on}};save();syncSoon();b.classList.toggle('g',r.on);b.textContent=r.on?'Non':'Oui';return}
  if(d.aedit){openSheet(autoForm(d.aedit));return}
- if(d.asave){const k=d.asave,c={},n=$('#an').value.trim();if(n&&n!==AUTO[k][0])c.t=n;if(!$('#aon').checked)c.off=true;if(k==='old'){const j=parseInt($('#aj').value);if(j>0&&j!==30)c.j=j}S.cfg.auto={...(S.cfg.auto||{}),[k]:c};save();closeSheet();render();syncSoon();toast('Tâche enregistrée');return}
+ if(d.asave){const k=d.asave,c={},n=$('#an').value.trim();if(n&&n!==AUTO[k][0])c.t=n;if(!$('#aon').checked)c.off=true;if(k==='old'){const j=parseInt($('#aj').value);if(j>0&&j!==30)c.j=j}S.cfg.auto={...(S.cfg.auto||{}),[k]:c};save();closeSheet();render();syncSoon();toast('Tâche enregistrée','ok');return}
  if(d.areset){const a={...(S.cfg.auto||{})};delete a[d.areset];S.cfg.auto=a;save();closeSheet();render();syncSoon();return}
- if('pon' in d&&$('#tpn')){b.disabled=true;try{await pushOn();$('#tpn').className='';$('#tpn').innerHTML='<div class="m">🔔 Notifications activées : tu seras prévenu à l\'heure choisie.</div>';toast('Notifications activées')}catch(x){toast(x.message||'Erreur');b.disabled=false}return}
- if('pon' in d||'poff' in d||'ptest' in d){const keep=[$('#sn').value,$('#stt').value,$('#std').value];try{if('pon' in d){b.disabled=true;await pushOn();toast('Notifications activées')}else if('poff' in d){await pushOff();toast('Notifications désactivées')}else{await pcall('/test',{device:devId(),app:'Resell'});toast('Notification envoyée')}}catch(x){toast(x.message||'Erreur');b.disabled=false}if(!('ptest' in d)){openSheet(settingsForm());$('#sn').value=keep[0];$('#stt').value=keep[1];$('#std').value=keep[2]}return}
- if(d.ob){obRead();if(d.ob==='done'){obFinish();return}if(d.ob==='skip')OB.treso='';if(OB.i===1&&!OB.name){toast('Donne un nom à ta boutique');return}OB.i++;rOb();return}
+ if('pon' in d&&$('#tpn')){b.disabled=true;try{await pushOn();$('#tpn').className='';$('#tpn').innerHTML='<div class="m">🔔 Notifications activées : tu seras prévenu à l\'heure choisie.</div>';toast('Notifications activées','ok')}catch(x){toast(x.message||'Erreur','err');b.disabled=false}return}
+ if('pon' in d||'poff' in d||'ptest' in d){const keep=[$('#sn').value,$('#stt').value,$('#std').value];try{if('pon' in d){b.disabled=true;await pushOn();toast('Notifications activées','ok')}else if('poff' in d){await pushOff();toast('Notifications désactivées')}else{await pcall('/test',{device:devId(),app:'Resell'});toast('Notification envoyée','ok')}}catch(x){toast(x.message||'Erreur','err');b.disabled=false}if(!('ptest' in d)){openSheet(settingsForm());$('#sn').value=keep[0];$('#stt').value=keep[1];$('#std').value=keep[2]}return}
+ if(d.ob){obRead();if(d.ob==='done'){obFinish();return}if(d.ob==='skip')OB.treso='';if(OB.i===1&&!OB.name){bad('#obn','Donne un nom à ta boutique');return}OB.i++;rOb();return}
  if(d.obsell){obRead();const k=d.obsell;OB.sells=OB.sells.includes(k)?OB.sells.filter(x=>x!==k):OB.sells.concat(k);rOb();return}
  if(d.obg){obRead();const k=d.obg;if(k in OB.goals)delete OB.goals[k];else OB.goals[k]=k==='bn'||k==='ca'?100:10;rOb();return}
  if('imp' in d){pickImport();return}
@@ -642,26 +673,26 @@ document.addEventListener('click',async e=>{
  if('save' in d){saveItem();return}
  if('cok' in d){E._ok=true;saveItem();return}
  if('cno' in d){openSheet(itemForm());return}
- if('delitem' in d){if(!delArm){readForm();delArm=true;openSheet(itemForm());return}const id=E.id;closeSheet();rm('items',id);toast('Article supprimé');return}
+ if('delitem' in d){if(!delArm){readForm();delArm=true;openSheet(itemForm());return}const id=E.id;closeSheet();rm('items',id);toast('Article supprimé','ok');return}
  if('close' in d){closeSheet();return}
  if('dup' in d){readForm();const pre={n:E.n,a:E.a,p:E.p,c:E.c,b:E.b};closeSheet();editItem(null,pre);toast('Copie créée : ajuste-la puis enregistre');return}
  if(d.toad){const id=d.toad;readForm();closeSheet();adFrom(id);tab='ad';render();$('#sc').scrollTop=0;return}
  if(d.exp){exportData(d.exp);return}
  if('showall' in d){showAll=true;render();return}
- if(d.auto){const x=S.items[d.id];if(!x)return;if(d.auto==='send'){put('items',d.id,{...x,s:'envoye'});toast('Colis envoyé')}else{put('items',d.id,{...x,dl:TODAY});toast('Compteur remis à zéro')}return}
- if(d.tk){const t=S.tasks[d.tk];if(!t)return;if(t.r){if(t.ld===TODAY)put('tasks',d.tk,{...t,d:t.pd||t.d,ld:null,pd:null});else put('tasks',d.tk,{...t,pd:t.d,d:nextOcc(t,TODAY),ld:TODAY});return}put('tasks',d.tk,{...t,done:!t.done,dd:!t.done?TODAY:null});return}
+ if(d.auto){const x=S.items[d.id];if(!x)return;if(d.auto==='send'){put('items',d.id,{...x,s:'envoye'});toast('Colis envoyé','ok')}else{put('items',d.id,{...x,dl:TODAY});toast('Compteur remis à zéro','ok')}return}
+ if(d.tk){const t=S.tasks[d.tk];if(!t)return;if(t.r){if(t.ld===TODAY)put('tasks',d.tk,{...t,d:t.pd||t.d,ld:null,pd:null});else{put('tasks',d.tk,{...t,pd:t.d,d:nextOcc(t,TODAY),ld:TODAY});toast('Tâche terminée','ok')}return}put('tasks',d.tk,{...t,done:!t.done,dd:!t.done?TODAY:null});if(!t.done)toast('Tâche terminée','ok');return}
  if(d.twd!==undefined){const i=+d.twd;E.rd=E.rd||[];E.rd=E.rd.includes(i)?E.rd.filter(x=>x!==i):E.rd.concat(i);b.classList.toggle('on');return}
  if(d.tedit){const t=S.tasks[d.tedit];E={...t,id:d.tedit};openSheet(taskForm());return}
  if('addtask' in d){E={t:'',d:TODAY};openSheet(taskForm());setTimeout(()=>$('#tt')&&$('#tt').focus(),50);return}
- if('tsave' in d){const t=$('#tt').value.trim();if(!t){toast('Écris la tâche');return}const id=E.id||uid();const r=$('#tr').value,h=$('#th').value;if(r==='c'&&!(E.rd||[]).length){toast('Choisis au moins un jour');return}const o={t,d:$('#td').value||TODAY,done:r?false:!!E.done,dd:r?null:(E.dd||null),o:E.o||Date.now()};if(h)o.h=h;if(r){o.r=r;if(r==='c')o.rd=E.rd.slice().sort();if(E.ld===TODAY&&E.r===r){o.ld=E.ld;o.pd=E.pd}if(!occurs(o,o.d))o.d=nextOcc(o,o.d)}closeSheet();put('tasks',id,o);return}
+ if('tsave' in d){const t=$('#tt').value.trim();if(!t){bad('#tt','Écris la tâche');return}const id=E.id||uid();const r=$('#tr').value,h=$('#th').value;if(r==='c'&&!(E.rd||[]).length){toast('Choisis au moins un jour','err');return}const o={t,d:$('#td').value||TODAY,done:r?false:!!E.done,dd:r?null:(E.dd||null),o:E.o||Date.now()};if(h)o.h=h;if(r){o.r=r;if(r==='c')o.rd=E.rd.slice().sort();if(E.ld===TODAY&&E.r===r){o.ld=E.ld;o.pd=E.pd}if(!occurs(o,o.d))o.d=nextOcc(o,o.d)}closeSheet();put('tasks',id,o);return}
  if('tdel' in d){const id=E.id;closeSheet();rm('tasks',id);return}
  if('treso' in d){openSheet(tresoForm());setTimeout(()=>$('#trv')&&$('#trv').focus(),50);return}
- if('trsave' in d){const v=parseFloat(String($('#trv').value).replace(',','.'));if(isNaN(v)){toast('Entre un montant');return}closeSheet();S.treso=Math.round((v-flow())*100)/100;save();render();toast('Trésorerie enregistrée');return}
+ if('trsave' in d){const v=parseFloat(String($('#trv').value).replace(',','.'));if(isNaN(v)){bad('#trv','Entre un montant');return}closeSheet();S.treso=Math.round((v-flow())*100)/100;save();render();toast('Trésorerie enregistrée','ok');return}
  if('goals' in d){E={list:(S.goals||[]).map(g=>({...g}))};openSheet(goalsForm());return}
  if('gadd' in d){readGoals();E.list.push({type:'bn',per:'mois',target:100,label:''});openSheet(goalsForm());return}
  if(d.gdel!==undefined){readGoals();E.list.splice(+d.gdel,1);openSheet(goalsForm());return}
  if('gadd1' in d){E={add:true,list:[{type:'bn',per:'mois',target:100,label:''}]};openSheet(goalsForm());return}
- if('gsave' in d){readGoals();E.list.forEach(g=>{if(g.per==='ech'){g.due=g.due||addD(TODAY,30);g.start=g.start&&g.start<=g.due?g.start:TODAY}else{delete g.due;delete g.start}});S.goals=(E.add?(S.goals||[]).concat(E.list):E.list).slice(0,4);closeSheet();save();render();toast('Objectifs enregistrés');return}
+ if('gsave' in d){readGoals();E.list.forEach(g=>{if(g.per==='ech'){g.due=g.due||addD(TODAY,30);g.start=g.start&&g.start<=g.due?g.start:TODAY}else{delete g.due;delete g.start}});S.goals=(E.add?(S.goals||[]).concat(E.list):E.list).slice(0,4);closeSheet();save();render();toast('Objectifs enregistrés','ok');return}
  if(d.copy){copyTxt(d.copy==='t'?fill(tplT(),AD):fill(tplD(),AD));return}
  if(d.cm){CM=d.cm;render();return}
  if('cadd' in d){const nm=[CD.c,CD.b].filter(Boolean).join(' ');editItem(null,{n:nm,c:CD.c||undefined,b:CD.b||undefined,a:+String(CD.p).replace(',','.')||null,p:Math.ceil((estimate(CD.b,CD.c,CD.et)||{v:0}).v*1.15)||null});return}
@@ -670,7 +701,7 @@ document.addEventListener('click',async e=>{
  if(d.settings!==undefined){delArm=false;openSheet(settingsForm(d.settings));if(d.settings==='tpl'){const t=$('#tplbox');if(t)t.scrollIntoView()}return}
  if(d.sell){const k=d.sell,s=S.cfg.sells||[];S.cfg.sells=s.includes(k)?s.filter(x=>x!==k):s.concat(k);const sn=$('#sn').value,stt=$('#stt').value,std=$('#std').value;openSheet(settingsForm());$('#sn').value=sn;$('#stt').value=stt;$('#std').value=std;return}
  if('tplreset' in d){$('#stt').value=TPL_T;$('#std').value=TPL_D;return}
- if('ssave' in d){S.cfg.name=$('#sn').value.trim()||'Ma boutique';const t=$('#stt').value,dd=$('#std').value;S.cfg.tplT=t.trim()&&t!==TPL_T?t:undefined;S.cfg.tplD=dd.trim()&&dd!==TPL_D?dd:undefined;save();closeSheet();render();toast('Réglages enregistrés');return}
+ if('ssave' in d){S.cfg.name=$('#sn').value.trim()||'Ma boutique';const t=$('#stt').value,dd=$('#std').value;S.cfg.tplT=t.trim()&&t!==TPL_T?t:undefined;S.cfg.tplD=dd.trim()&&dd!==TPL_D?dd:undefined;save();closeSheet();render();toast('Réglages enregistrés','ok');return}
  if('retuto' in d){closeSheet();OB={i:1,name:S.cfg.name||'',start:S.cfg.start||TODAY,sells:S.cfg.sells||['vet'],treso:'',goals:{bn:100,n:10}};openOb();return}
  if('wipe' in d){if(!delArm){delArm=true;const sn=$('#sn').value;openSheet(settingsForm());$('#sn').value=sn;return}S={items:{},tasks:{},goals:[],treso:null,cfg:{}};await phClear();save();closeSheet();OB={i:0,name:'',start:TODAY,sells:['vet'],treso:'',goals:{bn:100,n:10}};openOb();return}
 });
