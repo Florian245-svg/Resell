@@ -220,10 +220,11 @@ const $=s=>document.querySelector(s);
 /* Hauteur réelle de l'écran (corrige un bug d'iPhone en mode app installée) */
 function fixH(){const a=document.getElementById('app');if(!a)return;let h=window.innerHeight;const portrait=window.innerWidth<window.innerHeight;if(navigator.standalone&&portrait&&screen.height>h)h=screen.height;a.style.height=h+'px'}
 fixH();['resize','orientationchange','pageshow','focus'].forEach(n=>window.addEventListener(n,()=>{fixH();setTimeout(fixH,300)}));document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fixH,100)});
-const APPV='1.19';
+const APPV='1.20';
 /* Nouveautés montrées une fois à l'ouverture après une mise à jour.
    À chaque mise à jour : ajouter une entrée en haut (seulement les ajouts et améliorations, jamais les suppressions). */
 const NEWS=[
+ {v:'1.20',l:['Plus sûr : si tes données deviennent illisibles, l\'app en garde une copie de secours et te prévient au lieu de repartir de zéro.']},
  {v:'1.19',l:['Stock, Ventes, Stats et Coach redessinés : chiffres clés en haut, statuts en couleur, bénéfice de chaque vente bien visible.','Ventes : recherche d\'une vente et fiche qui s\'ouvre d\'un geste pour la corriger.','Stats : ce mois face au mois dernier, et prix conseillés clairement marqués comme estimations.']},
  {v:'1.18',l:['Confirmations plus claires : article ajouté ou modifié, vente enregistrée avec son bénéfice, tâche terminée.','Fenêtres et onglets plus fluides, boutons plus réactifs, champs à corriger signalés en rouge.']},
  {v:'1.17',l:['Nouveau look plus premium : couleurs, cartes et boutons plus nets, animations discrètes.','Accueil repensé : ton bénéfice en grand, puis CA et ventes, ta trésorerie, et tes 3 dernières ventes.']},
@@ -250,7 +251,7 @@ const TPL_D='{article}[ {marque}][ – taille {taille}]\n\n[État : {etat}\n][Co
 const KEY='resell1';
 let S={items:{},tasks:{},goals:[],treso:null,cfg:{}},PH={},tab='home',per='mois',filt='all',animK='',E=null,delArm=false,q='',showAll=false;
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
-try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.items)S=x}catch(e){}
+let BROKE=false;try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.items)S=x}catch(e){/* données illisibles : on garde une copie intacte avant toute écriture */try{const raw=localStorage.getItem(KEY);if(raw&&!localStorage.getItem(KEY+'secours'))localStorage.setItem(KEY+'secours',raw);BROKE=true}catch(_){}}
 S.tasks=S.tasks||{};S.goals=S.goals||[];S.cfg=S.cfg||{};
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Stockage plein : exporte une sauvegarde','err')}}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -750,7 +751,7 @@ document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.rem
  if(e.target.id==='impf'&&e.target.files[0])readImport(e.target.files[0]);
  if(e.target.id==='fph'&&e.target.files[0])onPhoto(e.target.files[0]);
  if(e.target.dataset.gk==='type'||e.target.dataset.gk==='per'){readGoals();openSheet(goalsForm())}});
-render();phLoad();
+render();phLoad();if(BROKE)setTimeout(()=>toast('Données illisibles : copie de secours gardée. Importe ta sauvegarde.','err'),1500);
 if(!S.cfg.done)openOb();
 syncSoon();
 if(S.cfg.done){const seen=lsG('seen'),nw=NEWS.filter(n=>vNum(n.v)>vNum(seen||'1.13'));lsS('seen',APPV);
