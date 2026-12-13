@@ -141,7 +141,7 @@ const $=s=>document.querySelector(s);
 /* Hauteur réelle de l'écran (corrige un bug d'iPhone en mode app installée) */
 function fixH(){const a=document.getElementById('app');if(!a)return;let h=window.innerHeight;const portrait=window.innerWidth<window.innerHeight;if(navigator.standalone&&portrait&&screen.height>h)h=screen.height;a.style.height=h+'px'}
 fixH();['resize','orientationchange','pageshow','focus'].forEach(n=>window.addEventListener(n,()=>{fixH();setTimeout(fixH,300)}));document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fixH,100)});
-const APPV='1.8';
+const APPV='1.9';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const eur=n=>(Math.round((+n||0)*100)/100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
 const eur0=n=>Math.round(+n||0).toLocaleString('fr-FR')+' €';
@@ -174,8 +174,8 @@ async function phDel(id){delete PH[id];const d=await idb();if(!d)return;try{d.tr
 async function phLoad(){const d=await idb();if(!d)return;await new Promise(res=>{try{const st=d.transaction('p').objectStore('p'),rq=st.openCursor();rq.onsuccess=()=>{const c=rq.result;if(c){PH[c.key]=c.value;c.continue()}else res()};rq.onerror=()=>res()}catch(e){res()}});render()}
 async function phClear(){PH={};const d=await idb();if(d)try{d.transaction('p','readwrite').objectStore('p').clear()}catch(e){}}
 
-function put(col,id,obj){S[col]={...S[col],[id]:obj};save();render()}
-function rm(col,id){const o={...S[col]};delete o[id];S[col]=o;if(col==='items')phDel(id);save();render()}
+function put(col,id,obj){S[col]={...S[col],[id]:obj};save();render();if(col==='tasks')syncSoon()}
+function rm(col,id){const o={...S[col]};delete o[id];S[col]=o;if(col==='items')phDel(id);save();render();if(col==='tasks')syncSoon()}
 const flow=()=>items().reduce((t,x)=>t-(+x.a||0)+(SOLD(x.s)?(+x.v||0)-(+x.f||0):0),0);
 
 const items=()=>Object.entries(S.items||{}).map(([id,x])=>({id,...x})).sort((a,b)=>(b.o||0)-(a.o||0));
@@ -200,6 +200,40 @@ function allCats(){const set=new Set();(S.cfg.sells||[]).forEach(k=>(SELLS[k]||[
 function allBrands(){const set=new Set();items().forEach(x=>{const b=x.b||(x.ad&&x.ad.b);if(b)set.add(b)});return[...set].sort()}
 
 /* ---------- Accueil ---------- */
+/* ---------- Tâches : répétition ---------- */
+const REP={'':'Jamais',j:'Chaque jour',s:'Chaque semaine',m:'Chaque mois',c:'Jours choisis'},WD=['Lu','Ma','Me','Je','Ve','Sa','Di'];
+const kD=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)},addD=(k,n)=>{const d=kD(k);d.setDate(d.getDate()+n);return iso(d)};
+const wd=k=>(kD(k).getDay()+6)%7; /* 0 = lundi */
+function occurs(t,k){if(k<t.d)return false;if(!t.r)return k===t.d;if(t.r==='j')return true;if(t.r==='s')return wd(k)===wd(t.d);if(t.r==='c')return(t.rd||[]).includes(wd(k));
+ const a=kD(t.d),b=kD(k),last=new Date(b.getFullYear(),b.getMonth()+1,0).getDate();return b.getDate()===Math.min(a.getDate(),last)}
+function nextOcc(t,from){let k=addD(from,1);for(let i=0;i<400;i++,k=addD(k,1))if(occurs(t,k))return k;return addD(from,1)}
+function repLabel(t){if(!t.r)return'';if(t.r==='c')return(t.rd||[]).slice().sort().map(i=>WD[i]).join(' ');return REP[t.r]}
+
+/* ---------- Notifications (même serveur que PRIME) ---------- */
+const PUSH='https://prime-push.floriannicol-31.workers.dev';
+const pushOk=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const lsG=k=>{try{return localStorage.getItem(KEY+k)}catch(e){return null}},lsS=(k,v)=>{try{localStorage.setItem(KEY+k,v)}catch(e){}};
+function devId(){let id=lsG('dev');if(!id){id='resell-'+uid()+uid();lsS('dev',id)}return id}
+async function pcall(path,body){const r=await fetch(PUSH+path,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});if(!r.ok)throw new Error('Serveur : erreur '+r.status);return r.json()}
+const b2u=b=>{const s=atob(b.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((b.length+3)%4));return Uint8Array.from(s,c=>c.charCodeAt(0))};
+async function pushOn(){
+ const perm=await Notification.requestPermission();if(perm!=='granted')throw new Error('Notifications refusées : autorise-les dans Réglages › Notifications › Resell');
+ const reg=await navigator.serviceWorker.ready,{key}=await pcall('/vapid');
+ let sub=await reg.pushManager.getSubscription();
+ if(sub){const cur=sub.options&&sub.options.applicationServerKey;if(cur&&btoa(String.fromCharCode(...new Uint8Array(cur))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')!==key){await sub.unsubscribe();sub=null}}
+ if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b2u(key)});
+ await pcall('/subscribe',{device:devId(),subscription:sub.toJSON()});lsS('push','1');await syncRem()}
+async function pushOff(){lsS('push','');try{await pcall('/schedule',{device:devId(),reminders:[]})}catch(e){}}
+function reminders(){const out=[],now=Date.now(),max=now+60*864e5;
+ for(const[id,t]of Object.entries(S.tasks||{})){if(!t.h||t.done)continue;
+  let k=t.d<TODAY&&t.r?TODAY:t.d;
+  for(let i=0;i<62&&out.length<300;i++,k=addD(k,1)){if(!occurs(t,k)){if(!t.r)break;continue}
+   const[hh,mm]=t.h.split(':').map(Number),d=kD(k);d.setHours(hh,mm,0,0);const at=d.getTime();
+   if(at>now-60000&&at<max)out.push({id:(id+'_'+k).slice(0,64),at,title:'Resell',body:t.t+' · '+t.h,url:'./'});if(!t.r)break}}
+ return out.sort((a,b)=>a.at-b.at).slice(0,200)}
+async function syncRem(){if(lsG('push')!=='1')return;await pcall('/schedule',{device:devId(),reminders:reminders()})}
+let syT;function syncSoon(){clearTimeout(syT);syT=setTimeout(()=>syncRem().catch(e=>console.warn('Rappels',e)),800)}
+
 function autoTasks(){const r=[];items().forEach(x=>{if(x.s==='envoi')r.push({k:'send',id:x.id,t:'Envoyer le colis : '+x.n,tag:'Colis'});if(x.s==='ligne'&&x.dl&&days(x.dl,TODAY)>=30)r.push({k:'old',id:x.id,t:'Baisser le prix ou republier : '+x.n,tag:days(x.dl,TODAY)+' j'})});return r}
 function vHome(){
  const k=stats(per),gs=S.goals||[];
@@ -210,13 +244,13 @@ function vHome(){
  const le=S.cfg.lastExp,nIt=items().length;
  if(nIt>=3&&(!le||days(le,TODAY)>=7))h+=`<div class="c" style="border-color:#4a3a1a;background:#1a1610"><div class="hd" style="margin:0"><div><h2>Sauvegarde</h2><div class="m" style="margin-top:2px">${le?'Dernière il y a '+days(le,TODAY)+' jours':'Jamais faite'} : tes données sont seulement sur ce téléphone.</div></div><button class="btn" style="flex:none" data-exp="json">Sauvegarder</button></div></div>`;
  const ns=items().filter(x=>x.s==='stock').length;let pd=null;try{pd=localStorage.getItem(KEY+'post')}catch(x){}
- const at=autoTasks(),mt=Object.entries(S.tasks||{}).map(([id,x])=>({id,...x})).filter(x=>(!x.done&&x.d<=TODAY)||(x.done&&x.dd===TODAY)).sort((a,b)=>(a.done-b.done)||(a.o||0)-(b.o||0));
+ const at=autoTasks(),mt=Object.entries(S.tasks||{}).map(([id,x])=>({id,...x})).map(x=>x.r&&x.ld===TODAY?{...x,done:true}:x).filter(x=>(!x.done&&x.d<=TODAY)||(x.done&&(x.dd===TODAY||x.ld===TODAY))).sort((a,b)=>(a.done-b.done)||((a.h||'99')<(b.h||'99')?-1:(a.h||'99')>(b.h||'99')?1:0)||(a.o||0)-(b.o||0)).sort((a,b)=>(a.done-b.done)||(a.o||0)-(b.o||0));
  const up=Object.values(S.tasks||{}).filter(x=>!x.done&&x.d>TODAY).length;
  h+=`<div class="c"><div class="hd"><h2>Aujourd'hui</h2><button class="lk" data-addtask>+ Tâche</button></div><div>`;
  if(!at.length&&!mt.length&&!ns)h+=`<div class="empty">Rien à faire aujourd'hui.</div>`;
  if(ns)h+=`<div class="task${pd===TODAY?' done':''}"><button class="ck${pd===TODAY?' on':''}" data-post aria-label="Fait">${pd===TODAY?'✓':''}</button><span class="tt" data-gostock style="cursor:pointer">Poster un article</span><span class="tag b">${ns} pas en ligne</span></div>`;
  at.forEach(t=>h+=`<div class="task"><button class="ck" data-auto="${t.k}" data-id="${esc(t.id)}" aria-label="Fait"></button><span class="tt">${esc(t.t)}</span><span class="tag">${esc(t.tag)}</span></div>`);
- mt.forEach(t=>h+=`<div class="task${t.done?' done':''}"><button class="ck${t.done?' on':''}" data-tk="${esc(t.id)}" aria-label="Fait">${t.done?'✓':''}</button><span class="tt" data-tedit="${esc(t.id)}">${esc(t.t)}</span>${t.d<TODAY&&!t.done?'<span class="tag">En retard</span>':''}</div>`);
+ mt.forEach(t=>h+=`<div class="task${t.done?' done':''}"><button class="ck${t.done?' on':''}" data-tk="${esc(t.id)}" aria-label="Fait">${t.done?'✓':''}</button><span class="tt" data-tedit="${esc(t.id)}">${esc(t.t)}</span>${t.h?`<span class="tag b">${esc(t.h)}</span>`:''}${t.r?'<span class="tag b" title="'+esc(repLabel(t))+'">↻</span>':''}${t.d<TODAY&&!t.done?'<span class="tag">En retard</span>':''}</div>`);
  h+=`</div>${up?`<div class="m" style="margin-top:8px">${up} tâche${up>1?'s':''} à venir</div>`:''}</div>`;
  {const has=typeof S.treso==='number',tv=has?S.treso+flow():0,pe=items().filter(x=>x.s==='envoi'||x.s==='envoye').reduce((t,x)=>t+(+x.v||0),0);
  h+=`<div class="c" style="padding:12px 14px;background:linear-gradient(160deg,#0f2a2e,#0b1517);border-color:#1c3a3f"><div class="hd" style="margin:0;align-items:center"><div><h2>Trésorerie</h2><div class="m" style="margin-top:2px">${has?(pe?`dont ${eur(pe)} en attente`:'Disponible pour acheter'):'Pas encore définie'}</div></div><div style="text-align:right">${has?`<b style="display:block;font:700 22px/1.1 Cinzel,serif;white-space:nowrap;color:${tv<0?'var(--dn)':'var(--ac)'}">${eur(tv)}</b>`:''}<button class="lk" data-treso style="padding:2px 0">${has?'Ajuster':'Définir'}</button></div></div></div>`;}
@@ -438,7 +472,10 @@ function tresoForm(){const has=typeof S.treso==='number',cur=has?Math.round((S.t
 function readGoals(){document.querySelectorAll('[data-gi]').forEach(e=>{const g=E.list[+e.dataset.gi];g[e.dataset.gk]=e.dataset.gk==='target'?(parseFloat(e.value)||0):e.value})}
 function taskForm(){const t=E;return`<div class="hd"><h2>${t.id?'Modifier la tâche':'Nouvelle tâche'}</h2><button class="lk" data-close>Fermer</button></div>
  <label class="f">Tâche<input id="tt" value="${esc(t.t)}" placeholder="Photographier les nouveaux articles"></label>
- <label class="f">Pour le<input id="td" type="date" value="${esc(t.d)}"></label>
+ <div class="two"><label class="f">${t.r?'À partir du':'Pour le'}<input id="td" type="date" value="${esc(t.d)}"></label><label class="f">Heure (facultatif)<input id="th" type="time" value="${esc(t.h||'')}"></label></div>
+ <label class="f">Répétition<select id="tr" data-trep>${Object.entries(REP).map(([k,v])=>`<option value="${k}"${(t.r||'')===k?' selected':''}>${v}</option>`).join('')}</select></label>
+ <div id="twd" class="chips" style="margin-top:8px;${t.r==='c'?'':'display:none'}">${WD.map((w,i)=>`<button class="chip${(t.rd||[]).includes(i)?' on':''}" data-twd="${i}">${w}</button>`).join('')}</div>
+ ${t.h?`<div class="m" style="margin-top:8px">${lsG('push')==='1'?'🔔 Tu recevras une notification à '+esc(t.h)+'.':'Active les notifications dans les Réglages pour être prévenu à l\'heure.'}</div>`:''}
  <div style="display:flex;gap:8px;margin-top:18px"><button class="btn" style="flex:1" data-tsave>Enregistrer</button>${t.id?`<button class="btn d" data-tdel>Supprimer</button>`:''}</div>`}
 function settingsForm(focus){return`<div class="hd"><h2>Réglages</h2><button class="lk" data-close>Fermer</button></div>
  <label class="f">Nom de la boutique<input id="sn" value="${esc(S.cfg.name||'')}" placeholder="Ma boutique"></label>
@@ -447,6 +484,8 @@ function settingsForm(focus){return`<div class="hd"><h2>Réglages</h2><button cl
  <label class="f">Titre<textarea id="stt" style="min-height:60px">${esc(tplT())}</textarea></label>
  <label class="f">Description<textarea id="std" style="min-height:200px">${esc(tplD())}</textarea></label>
  <button class="lk" data-tplreset>Remettre les modèles d'origine</button></div>
+ <div class="c" style="background:var(--bg);margin-top:14px"><h2>Notifications</h2><div class="m" style="margin-top:6px">${!pushOk()?(navigator.standalone===false||!matchMedia('(display-mode: standalone)').matches?'Ajoute Resell à l\'écran d\'accueil (Partager › Sur l\'écran d\'accueil) puis ouvre-la depuis l\'icône pour activer les notifications.':'Ton téléphone ne gère pas les notifications web (iOS 16.4 minimum).'):lsG('push')==='1'?'Activées : tu reçois une notification à l\'heure de chaque tâche, même app fermée.':'Reçois une notification à l\'heure de tes tâches, même app fermée.'}</div>
+ ${pushOk()?(lsG('push')==='1'?`<div style="display:flex;gap:8px;margin-top:10px"><button class="btn g" style="flex:1" data-ptest>Tester</button><button class="btn g" style="flex:1" data-poff>Désactiver</button></div>`:`<button class="btn w" style="margin-top:10px" data-pon>Activer les notifications</button>`):''}</div>
  <button class="btn w" style="margin-top:6px" data-ssave>Enregistrer</button><div class="m" style="text-align:center;margin-top:10px">Resell version ${APPV}</div>
  <div style="display:flex;gap:8px;margin-top:14px"><button class="btn g" style="flex:1" data-retuto>Revoir le tutoriel</button><button class="btn d" style="flex:1" data-wipe>${delArm?'Confirmer : tout effacer':'Tout effacer'}</button></div>`}
 
@@ -474,6 +513,7 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest('button,[data-edit],[data-tedit],[data-gostock],#lb,#ov');if(!b)return;const d=b.dataset;
  if(b.id==='lb'){$('#lb').style.display='none';return}
  if(b.id==='ov'){closeSheet();return}
+ if('pon' in d||'poff' in d||'ptest' in d){const keep=[$('#sn').value,$('#stt').value,$('#std').value];try{if('pon' in d){b.disabled=true;await pushOn();toast('Notifications activées')}else if('poff' in d){await pushOff();toast('Notifications désactivées')}else{await pcall('/test',{device:devId(),app:'Resell'});toast('Notification envoyée')}}catch(x){toast(x.message||'Erreur');b.disabled=false}if(!('ptest' in d)){openSheet(settingsForm());$('#sn').value=keep[0];$('#stt').value=keep[1];$('#std').value=keep[2]}return}
  if(d.ob){obRead();if(d.ob==='done'){obFinish();return}if(d.ob==='skip')OB.treso='';if(OB.i===1&&!OB.name){toast('Donne un nom à ta boutique');return}OB.i++;rOb();return}
  if(d.obsell){obRead();const k=d.obsell;OB.sells=OB.sells.includes(k)?OB.sells.filter(x=>x!==k):OB.sells.concat(k);rOb();return}
  if(d.obg){obRead();const k=d.obg;if(k in OB.goals)delete OB.goals[k];else OB.goals[k]=k==='bn'||k==='ca'?100:10;rOb();return}
@@ -502,10 +542,11 @@ document.addEventListener('click',async e=>{
  if(d.exp){exportData(d.exp);return}
  if('showall' in d){showAll=true;render();return}
  if(d.auto){const x=S.items[d.id];if(!x)return;if(d.auto==='send'){put('items',d.id,{...x,s:'envoye'});toast('Colis envoyé')}else{put('items',d.id,{...x,dl:TODAY});toast('Compteur remis à zéro')}return}
- if(d.tk){const t=S.tasks[d.tk];if(t)put('tasks',d.tk,{...t,done:!t.done,dd:!t.done?TODAY:null});return}
+ if(d.tk){const t=S.tasks[d.tk];if(!t)return;if(t.r){if(t.ld===TODAY)put('tasks',d.tk,{...t,d:t.pd||t.d,ld:null,pd:null});else put('tasks',d.tk,{...t,pd:t.d,d:nextOcc(t,TODAY),ld:TODAY});return}put('tasks',d.tk,{...t,done:!t.done,dd:!t.done?TODAY:null});return}
+ if(d.twd!==undefined){const i=+d.twd;E.rd=E.rd||[];E.rd=E.rd.includes(i)?E.rd.filter(x=>x!==i):E.rd.concat(i);b.classList.toggle('on');return}
  if(d.tedit){const t=S.tasks[d.tedit];E={...t,id:d.tedit};openSheet(taskForm());return}
  if('addtask' in d){E={t:'',d:TODAY};openSheet(taskForm());setTimeout(()=>$('#tt')&&$('#tt').focus(),50);return}
- if('tsave' in d){const t=$('#tt').value.trim();if(!t){toast('Écris la tâche');return}const id=E.id||uid();const o={t,d:$('#td').value||TODAY,done:!!E.done,dd:E.dd||null,o:E.o||Date.now()};closeSheet();put('tasks',id,o);return}
+ if('tsave' in d){const t=$('#tt').value.trim();if(!t){toast('Écris la tâche');return}const id=E.id||uid();const r=$('#tr').value,h=$('#th').value;if(r==='c'&&!(E.rd||[]).length){toast('Choisis au moins un jour');return}const o={t,d:$('#td').value||TODAY,done:r?false:!!E.done,dd:r?null:(E.dd||null),o:E.o||Date.now()};if(h)o.h=h;if(r){o.r=r;if(r==='c')o.rd=E.rd.slice().sort();if(E.ld===TODAY&&E.r===r){o.ld=E.ld;o.pd=E.pd}if(!occurs(o,o.d))o.d=nextOcc(o,o.d)}closeSheet();put('tasks',id,o);return}
  if('tdel' in d){const id=E.id;closeSheet();rm('tasks',id);return}
  if('treso' in d){openSheet(tresoForm());setTimeout(()=>$('#trv')&&$('#trv').focus(),50);return}
  if('trsave' in d){const v=parseFloat(String($('#trv').value).replace(',','.'));if(isNaN(v)){toast('Entre un montant');return}closeSheet();S.treso=Math.round((v-flow())*100)/100;save();render();toast('Trésorerie enregistrée');return}
@@ -529,14 +570,16 @@ document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset
  if(e.target.id==='srch'){q=e.target.value;applyQ()}});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if($('#lb').style.display==='flex'){$('#lb').style.display='none';return}if($('#sh').style.display==='block')closeSheet()});
 const refreshDay=()=>{const t=iso(new Date());if(t!==TODAY){TODAY=t;YM=t.slice(0,7);YR=t.slice(0,4);render()}};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDay()});window.addEventListener('focus',refreshDay);setInterval(refreshDay,60000);
-document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.ad;if(k){AD[k]=e.target.value;adRefresh()}const kc=e.target.dataset&&e.target.dataset.cd;if(kc){if(CD[kc]!==e.target.value){CD[kc]=e.target.value;const o=$('#cdo');if(o)o.innerHTML=dealOut()}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){refreshDay();syncSoon()}});window.addEventListener('focus',refreshDay);setInterval(refreshDay,60000);
+document.addEventListener('change',e=>{if(e.target.id==='tr'){const w=$('#twd');if(w)w.style.display=e.target.value==='c'?'':'none'}
+ const k=e.target.dataset&&e.target.dataset.ad;if(k){AD[k]=e.target.value;adRefresh()}const kc=e.target.dataset&&e.target.dataset.cd;if(kc){if(CD[kc]!==e.target.value){CD[kc]=e.target.value;const o=$('#cdo');if(o)o.innerHTML=dealOut()}}
  if(e.target.dataset&&'adsel' in e.target.dataset){const id=e.target.value;if(id)adFrom(id);else AD.id=null;render();return}
  if(e.target.id==='impf'&&e.target.files[0])readImport(e.target.files[0]);
  if(e.target.id==='fph'&&e.target.files[0])onPhoto(e.target.files[0]);
  if(e.target.dataset.gk==='type'){readGoals();openSheet(goalsForm())}});
 render();phLoad();
 if(!S.cfg.done)openOb();
+syncSoon();
 if(S.cfg.done){const h=$('#hi');h.textContent=(new Date().getHours()>=18?'Bonsoir':'Bonjour')+', '+(S.cfg.name||'Ma boutique')+' 👋';h.style.display='flex';setTimeout(()=>{h.classList.add('off');setTimeout(()=>h.remove(),450)},2000)}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
