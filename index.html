@@ -36,6 +36,7 @@ h2{font:700 14px Cinzel,serif;letter-spacing:.07em;text-transform:uppercase;marg
 .bar{height:8px;border-radius:99px;background:var(--bd);overflow:hidden;margin-top:5px}
 .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--ac2),var(--ac));transition:width .6s ease}
 .bar.ok i{background:linear-gradient(90deg,#3fa877,var(--ok))}
+.bar.tm{height:4px;margin-top:4px}.bar.tm i{background:var(--mu)}
 .bar.wa i{background:linear-gradient(90deg,#c98d2c,var(--wa))}
 .task{display:flex;align-items:center;gap:9px;padding:7px 0;border-top:1px solid var(--bd)}
 .task:first-child{border-top:0}
@@ -142,7 +143,7 @@ const $=s=>document.querySelector(s);
 /* Hauteur réelle de l'écran (corrige un bug d'iPhone en mode app installée) */
 function fixH(){const a=document.getElementById('app');if(!a)return;let h=window.innerHeight;const portrait=window.innerWidth<window.innerHeight;if(navigator.standalone&&portrait&&screen.height>h)h=screen.height;a.style.height=h+'px'}
 fixH();['resize','orientationchange','pageshow','focus'].forEach(n=>window.addEventListener(n,()=>{fixH();setTimeout(fixH,300)}));document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fixH,100)});
-const APPV='1.10';
+const APPV='1.11';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const eur=n=>(Math.round((+n||0)*100)/100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
 const eur0=n=>Math.round(+n||0).toLocaleString('fr-FR')+' €';
@@ -175,8 +176,8 @@ async function phDel(id){delete PH[id];const d=await idb();if(!d)return;try{d.tr
 async function phLoad(){const d=await idb();if(!d)return;await new Promise(res=>{try{const st=d.transaction('p').objectStore('p'),rq=st.openCursor();rq.onsuccess=()=>{const c=rq.result;if(c){PH[c.key]=c.value;c.continue()}else res()};rq.onerror=()=>res()}catch(e){res()}});render()}
 async function phClear(){PH={};const d=await idb();if(d)try{d.transaction('p','readwrite').objectStore('p').clear()}catch(e){}}
 
-function put(col,id,obj){S[col]={...S[col],[id]:obj};save();render();if(col==='tasks')syncSoon()}
-function rm(col,id){const o={...S[col]};delete o[id];S[col]=o;if(col==='items')phDel(id);save();render();if(col==='tasks')syncSoon()}
+function put(col,id,obj){S[col]={...S[col],[id]:obj};save();render();syncSoon()}
+function rm(col,id){const o={...S[col]};delete o[id];S[col]=o;if(col==='items')phDel(id);save();render();syncSoon()}
 const flow=()=>items().reduce((t,x)=>t-(+x.a||0)+(SOLD(x.s)?(+x.v||0)-(+x.f||0):0),0);
 
 const items=()=>Object.entries(S.items||{}).map(([id,x])=>({id,...x})).sort((a,b)=>(b.o||0)-(a.o||0));
@@ -193,7 +194,9 @@ const cat=x=>x.c||guessCat(x.n)||'Autre';
 const brand=x=>x.b||(x.ad&&x.ad.b)||guessBrand(x.n)||'Autre';
 const GT={ca:['CA','€'],bn:['Bénéfice','€'],n:['Articles vendus',''],ligne:['Articles en ligne','']};
 const PL={mois:'ce mois',annee:'cette année',total:'au total'};
-function gval(g){if(g.type==='ligne')return items().filter(x=>x.s==='ligne').length;return stats(g.per)[g.type]}
+const dFR=k=>k?k.slice(8,10)+'/'+k.slice(5,7):'';
+function gval(g){if(g.per==='ech'&&g.type!=='ligne'){const s=items().filter(x=>SOLD(x.s)&&x.dv&&x.dv>=(g.start||'')&&x.dv<=(g.due||'9'));return g.type==='ca'?s.reduce((t,x)=>t+(+x.v||0),0):g.type==='bn'?s.reduce((t,x)=>t+ben(x),0):s.length}
+ if(g.type==='ligne')return items().filter(x=>x.s==='ligne').length;return stats(g.per)[g.type]}
 const thOf=x=>PH[x.id]&&(PH[x.id].th||PH[x.id].ph);
 const thumb=x=>thOf(x)?`<button class="th" data-zoom="${esc(x.id)}" style="background-image:url('${esc(thOf(x))}')" aria-label="Agrandir la photo"></button>`:`<div class="th">${SWE}</div>`;
 const stBtn=x=>{const c=STS[x.s]||STS.stock;const nx=NEXT[x.s];return`<button class="st" data-adv="${esc(x.id)}" style="color:${c[1]};background:${c[2]}">${c[0]}${nx?' ›':''}</button>`};
@@ -231,11 +234,24 @@ function reminders(){const out=[],now=Date.now(),max=now+60*864e5;
   for(let i=0;i<62&&out.length<300;i++,k=addD(k,1)){if(!occurs(t,k)){if(!t.r)break;continue}
    const[hh,mm]=t.h.split(':').map(Number),d=kD(k);d.setHours(hh,mm,0,0);const at=d.getTime();
    if(at>now-60000&&at<max)out.push({id:(id+'_'+k).slice(0,64),at,title:'Resell',body:t.t+' · '+t.h,url:'./'});if(!t.r)break}}
+ const cnt={post:ac('post').off?0:items().filter(x=>x.s==='stock').length,send:ac('send').off?0:items().filter(x=>x.s==='envoi').length,old:ac('old').off?0:items().filter(x=>x.s==='ligne'&&x.dl&&days(x.dl,TODAY)>=oldJ()).length};
+ const body={post:n=>aName('post')+' · '+n+' pas en ligne',send:n=>n>1?n+' colis à envoyer':aName('send'),old:n=>aName('old')+' · '+n+' article'+(n>1?'s':'')};
+ for(const k in cnt){const h=ac(k).h;if(!h||!cnt[k])continue;const[hh,mm]=h.split(':').map(Number);
+  for(let i=0;i<30;i++){const kk=addD(TODAY,i);if(k==='post'&&i===0&&lsG('post')===TODAY)continue;const d=kD(kk);d.setHours(hh,mm,0,0);const at=d.getTime();if(at>now-60000)out.push({id:'auto-'+k+'_'+kk,at,title:'Resell',body:body[k](cnt[k]),url:'./'})}}
  return out.sort((a,b)=>a.at-b.at).slice(0,200)}
 async function syncRem(){if(lsG('push')!=='1')return;await pcall('/schedule',{device:devId(),reminders:reminders()})}
 let syT;function syncSoon(){clearTimeout(syT);syT=setTimeout(()=>syncRem().catch(e=>console.warn('Rappels',e)),800)}
 
-function autoTasks(){const r=[];items().forEach(x=>{if(x.s==='envoi')r.push({k:'send',id:x.id,t:'Envoyer le colis : '+x.n,tag:'Colis'});if(x.s==='ligne'&&x.dl&&days(x.dl,TODAY)>=30)r.push({k:'old',id:x.id,t:'Baisser le prix ou republier : '+x.n,tag:days(x.dl,TODAY)+' j'})});return r}
+const AUTO={post:['Poster un article','Tous les jours, tant que des articles du stock ne sont pas en ligne.'],send:['Envoyer le colis','Pour chaque vente à expédier.'],old:['Baisser le prix ou republier','Pour les articles en ligne depuis longtemps.']};
+const ac=k=>((S.cfg.auto||{})[k])||{},aName=k=>ac(k).t||AUTO[k][0],oldJ=()=>+ac('old').j||30;
+function autoTasks(){const r=[],sd=!ac('send').off,od=!ac('old').off;items().forEach(x=>{if(sd&&x.s==='envoi')r.push({k:'send',id:x.id,t:aName('send')+' : '+x.n,tag:'Colis'});if(od&&x.s==='ligne'&&x.dl&&days(x.dl,TODAY)>=oldJ())r.push({k:'old',id:x.id,t:aName('old')+' : '+x.n,tag:days(x.dl,TODAY)+' j'})});return r}
+function autoForm(k){const c=ac(k);return`<div class="hd"><h2>Tâche automatique</h2><button class="lk" data-close>Fermer</button></div><div class="m">${AUTO[k][1]}</div>
+ <label class="f">Nom<input id="an" value="${esc(aName(k))}" placeholder="${esc(AUTO[k][0])}"></label>
+ <div class="two"><label class="f">Rappel à (facultatif)<input id="ah" type="time" value="${esc(c.h||'')}"></label>${k==='old'?`<label class="f">Après (jours en ligne)<input id="aj" type="number" inputmode="numeric" min="1" value="${oldJ()}"></label>`:''}</div>
+ <label class="f" style="display:flex;align-items:center;gap:10px"><input id="aon" type="checkbox" style="width:auto;margin:0"${c.off?'':' checked'}> Afficher cette tâche</label>
+ <div id="tpn" style="margin-top:10px">${lsG('push')==='1'?'<div class="m">🔔 Avec une heure, tu reçois une notification chaque jour où la tâche est à faire.</div>':pushOk()?'<button class="btn g w" data-pon>🔔 Activer les notifications</button>':''}</div>
+ <div style="display:flex;gap:8px;margin-top:18px"><button class="btn" style="flex:1" data-asave="${k}">Enregistrer</button>${c.t||c.h||c.off||c.j?`<button class="btn g" data-areset="${k}">Par défaut</button>`:''}</div>`}
+function autoOffList(){const l=Object.keys(AUTO).filter(k=>ac(k).off);return l.length?`<div class="m" style="margin-top:8px">Masquées : ${l.map(k=>`<button class="lk" data-aedit="${k}">${esc(aName(k))}</button>`).join(', ')}</div>`:''}
 function vHome(){
  const k=stats(per),gs=S.goals||[];
  const d=new Date(),ds=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
@@ -245,19 +261,21 @@ function vHome(){
  const le=S.cfg.lastExp,nIt=items().length;
  if(nIt>=3&&(!le||days(le,TODAY)>=7))h+=`<div class="c" style="border-color:#4a3a1a;background:#1a1610"><div class="hd" style="margin:0"><div><h2>Sauvegarde</h2><div class="m" style="margin-top:2px">${le?'Dernière il y a '+days(le,TODAY)+' jours':'Jamais faite'} : tes données sont seulement sur ce téléphone.</div></div><button class="btn" style="flex:none" data-exp="json">Sauvegarder</button></div></div>`;
  const ns=items().filter(x=>x.s==='stock').length;let pd=null;try{pd=localStorage.getItem(KEY+'post')}catch(x){}
- const at=autoTasks(),mt=Object.entries(S.tasks||{}).map(([id,x])=>({id,...x})).map(x=>x.r&&x.ld===TODAY?{...x,done:true}:x).filter(x=>(!x.done&&x.d<=TODAY)||(x.done&&(x.dd===TODAY||x.ld===TODAY))).sort((a,b)=>(a.done-b.done)||((a.h||'99')<(b.h||'99')?-1:(a.h||'99')>(b.h||'99')?1:0)||(a.o||0)-(b.o||0)).sort((a,b)=>(a.done-b.done)||(a.o||0)-(b.o||0));
+ const at=autoTasks(),mt=Object.entries(S.tasks||{}).map(([id,x])=>({id,...x})).map(x=>x.r&&x.ld===TODAY?{...x,done:true}:x).filter(x=>(!x.done&&x.d<=TODAY)||(x.done&&(x.dd===TODAY||x.ld===TODAY))).sort((a,b)=>(a.done-b.done)||((a.h||'99')<(b.h||'99')?-1:(a.h||'99')>(b.h||'99')?1:0)||(a.o||0)-(b.o||0));
+ const showPost=ns&&!ac('post').off;
  const up=Object.values(S.tasks||{}).filter(x=>!x.done&&x.d>TODAY).length;
  h+=`<div class="c"><div class="hd"><h2>Aujourd'hui</h2><button class="lk" data-addtask>+ Tâche</button></div><div>`;
- if(!at.length&&!mt.length&&!ns)h+=`<div class="empty">Rien à faire aujourd'hui.</div>`;
- if(ns)h+=`<div class="task${pd===TODAY?' done':''}"><button class="ck${pd===TODAY?' on':''}" data-post aria-label="Fait">${pd===TODAY?'✓':''}</button><span class="tt" data-gostock style="cursor:pointer">Poster un article</span><span class="tag b">${ns} pas en ligne</span></div>`;
- at.forEach(t=>h+=`<div class="task"><button class="ck" data-auto="${t.k}" data-id="${esc(t.id)}" aria-label="Fait"></button><span class="tt">${esc(t.t)}</span><span class="tag">${esc(t.tag)}</span></div>`);
+ if(!at.length&&!mt.length&&!showPost)h+=`<div class="empty">Rien à faire aujourd'hui.</div>`;
+  if(showPost)h+=`<div class="task${pd===TODAY?' done':''}"><button class="ck${pd===TODAY?' on':''}" data-post aria-label="Fait">${pd===TODAY?'✓':''}</button><span class="tt" data-aedit="post" style="cursor:pointer">${esc(aName('post'))}</span>${ac('post').h?`<span class="tag b">${esc(ac('post').h)}</span>`:''}<span class="tag b" data-gostock style="cursor:pointer">${ns} pas en ligne</span></div>`;
+ at.forEach(t=>h+=`<div class="task"><button class="ck" data-auto="${t.k}" data-id="${esc(t.id)}" aria-label="Fait"></button><span class="tt" data-aedit="${t.k}" style="cursor:pointer">${esc(t.t)}</span>${ac(t.k).h?`<span class="tag b">${esc(ac(t.k).h)}</span>`:''}<span class="tag">${esc(t.tag)}</span></div>`);
  mt.forEach(t=>h+=`<div class="task${t.done?' done':''}"><button class="ck${t.done?' on':''}" data-tk="${esc(t.id)}" aria-label="Fait">${t.done?'✓':''}</button><span class="tt" data-tedit="${esc(t.id)}">${esc(t.t)}</span>${t.h?`<span class="tag b">${esc(t.h)}</span>`:''}${t.r?'<span class="tag b" title="'+esc(repLabel(t))+'">↻</span>':''}${t.d<TODAY&&!t.done?'<span class="tag">En retard</span>':''}</div>`);
- h+=`</div>${up?`<div class="m" style="margin-top:8px">${up} tâche${up>1?'s':''} à venir</div>`:''}</div>`;
+ h+=`</div>${up?`<div class="m" style="margin-top:8px">${up} tâche${up>1?'s':''} à venir</div>`:''}${autoOffList()}</div>`;
  {const has=typeof S.treso==='number',tv=has?S.treso+flow():0,pe=items().filter(x=>x.s==='envoi'||x.s==='envoye').reduce((t,x)=>t+(+x.v||0),0);
  h+=`<div class="c" style="padding:12px 14px;background:linear-gradient(160deg,#0f2a2e,#0b1517);border-color:#1c3a3f"><div class="hd" style="margin:0;align-items:center"><div><h2>Trésorerie</h2><div class="m" style="margin-top:2px">${has?(pe?`dont ${eur(pe)} en attente`:'Disponible pour acheter'):'Pas encore définie'}</div></div><div style="text-align:right">${has?`<b style="display:block;font:700 22px/1.1 Cinzel,serif;white-space:nowrap;color:${tv<0?'var(--dn)':'var(--ac)'}">${eur(tv)}</b>`:''}<button class="lk" data-treso style="padding:2px 0">${has?'Ajuster':'Définir'}</button></div></div></div>`;}
- h+=`<div class="c"><div class="hd"><h2>Objectifs</h2><button class="lk" data-goals>Modifier</button></div>`;
+ h+=`<div class="c"><div class="hd"><h2>Objectifs</h2><div style="display:flex;gap:14px">${gs.length<4?'<button class="lk" data-gadd1>+ Ajouter</button>':''}${gs.length?'<button class="lk" data-goals>Modifier</button>':''}</div></div>`;
  if(!gs.length)h+=`<div class="empty">Ajoute jusqu'à 4 objectifs pour suivre ta progression.</div>`;
- h+=`<div class="gg">`;gs.forEach(g=>{const v=gval(g),p=g.target>0?Math.min(100,v/g.target*100):0,u=GT[g.type]?GT[g.type][1]:'';h+=`<div class="gi"><div class="gl">${esc(g.label||(GT[g.type]?GT[g.type][0]:'')+' '+(g.type==='ligne'?'':PL[g.per]||''))}</div><div class="gv${p>=100?' pos':''}">${u?eur0(v):v} <span>/ ${u?eur0(g.target):esc(g.target)}${p>=100?' ✓':''}</span></div><div class="bar${p>=100?' ok':''}"><i style="width:${p}%"></i></div></div>`});
+ h+=`<div class="gg">`;gs.forEach(g=>{const v=gval(g),p=g.target>0?Math.min(100,v/g.target*100):0,u=GT[g.type]?GT[g.type][1]:'';const ech=g.per==='ech'&&g.due&&g.type!=='ligne',tot=ech?Math.max(1,days(g.start||TODAY,g.due)):1,rest=ech?days(TODAY,g.due):0,tp=ech?Math.min(100,Math.max(0,(tot-rest)/tot*100)):0;
+ h+=`<div class="gi"><div class="gl">${esc(g.label||(GT[g.type]?GT[g.type][0]:'')+' '+(g.type==='ligne'?'':ech?'d\'ici le '+dFR(g.due):PL[g.per]||''))}</div><div class="gv${p>=100?' pos':''}">${u?eur0(v):v} <span>/ ${u?eur0(g.target):esc(g.target)}${p>=100?' ✓':''}</span></div><div class="bar${p>=100?' ok':''}"><i style="width:${p}%"></i></div>${ech?`<div class="bar tm"><i style="width:${tp}%"></i></div><div class="m" style="font-size:11px;margin-top:3px">${rest>0?rest+' jour'+(rest>1?'s':'')+' restant'+(rest>1?'s':''):rest===0?'Dernier jour':'Échéance passée'}</div>`:''}</div>`});
  h+=`</div></div></div>`;
  return h}
 
@@ -462,12 +480,13 @@ async function saveItem(){readForm();if(!E.n||!E.n.trim()){toast('Donne un nom �
 function shrink(file,max,sq){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const c=document.createElement('canvas'),w=img.naturalWidth,h=img.naturalHeight;if(sq){const m=Math.min(w,h);c.width=c.height=max;c.getContext('2d').drawImage(img,(w-m)/2,(h-m)/2,m,m,0,0,max,max)}else{const k=Math.min(1,max/Math.max(w,h));c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height)}URL.revokeObjectURL(u);res(c)};img.onerror=()=>{URL.revokeObjectURL(u);rej()};img.src=u})}
 async function onPhoto(file){readForm();toast('Photo en cours…');try{E._th=(await shrink(file,180,true)).toDataURL('image/jpeg',.72);E._ph=(await shrink(file,900,false)).toDataURL('image/jpeg',.72);delete E._phdel;openSheet(itemForm());toast('Photo ajoutée')}catch(e){toast('Impossible de lire cette photo')}}
 function zoom(src,t){$('#lbi').src=src;$('#lbt').textContent=t||'';$('#lb').style.display='flex'}
-function goalsForm(){const gs=E.list;return`<div class="hd"><h2>Objectifs</h2><button class="lk" data-close>Fermer</button></div><div class="m">Jusqu'à 4 objectifs.</div>
+function goalsForm(){const gs=E.list;return`<div class="hd"><h2>Objectifs</h2><button class="lk" data-close>Fermer</button></div><div class="m">${E.add?'Nouvel objectif.':'Jusqu\'à 4 objectifs.'}</div>
  ${gs.map((g,i)=>`<div class="c" style="margin-top:10px;background:var(--bg)"><div class="two"><label class="f">Type<select data-gi="${i}" data-gk="type">${Object.entries(GT).map(([k,v])=>`<option value="${k}"${g.type===k?' selected':''}>${v[0]}</option>`).join('')}</select></label>
- <label class="f">Période<select data-gi="${i}" data-gk="per"${g.type==='ligne'?' disabled':''}>${Object.entries({mois:'Ce mois',annee:'Cette année',total:'Total'}).map(([k,v])=>`<option value="${k}"${g.per===k?' selected':''}>${v}</option>`).join('')}</select></label></div>
+ <label class="f">Période<select data-gi="${i}" data-gk="per"${g.type==='ligne'?' disabled':''}>${Object.entries({mois:'Ce mois',annee:'Cette année',total:'Total',ech:'Jusqu\'au…'}).map(([k,v])=>`<option value="${k}"${g.per===k?' selected':''}>${v}</option>`).join('')}</select></label></div>
+ ${g.per==='ech'&&g.type!=='ligne'?`<label class="f">Date d'échéance<input type="date" data-gi="${i}" data-gk="due" value="${esc(g.due||addD(TODAY,30))}"></label>`:''}
  <div class="two"><label class="f">Cible<input type="number" inputmode="decimal" data-gi="${i}" data-gk="target" value="${esc(g.target)}"></label><label class="f">Nom (facultatif)<input data-gi="${i}" data-gk="label" value="${esc(g.label||'')}"></label></div>
- <button class="lk" style="color:var(--dn);margin-top:6px" data-gdel="${i}">Retirer</button></div>`).join('')}
- ${gs.length<4?`<button class="btn g" style="width:100%;margin-top:10px" data-gadd>+ Ajouter un objectif</button>`:''}
+ ${E.add?'':`<button class="lk" style="color:var(--dn);margin-top:6px" data-gdel="${i}">Retirer</button>`}</div>`).join('')}
+ ${!E.add&&gs.length<4?`<button class="btn g" style="width:100%;margin-top:10px" data-gadd>+ Ajouter un objectif</button>`:''}
  <button class="btn" style="width:100%;margin-top:10px" data-gsave>Enregistrer</button>`}
 function tresoForm(){const has=typeof S.treso==='number',cur=has?Math.round((S.treso+flow())*100)/100:'';return`<div class="hd"><h2>Trésorerie</h2><button class="lk" data-close>Fermer</button></div><div class="m">Entre l'argent que tu as réellement de disponible pour acheter. Ensuite, chaque vente l'augmente et chaque article ajouté au stock le diminue de son prix d'achat. Reviens ici pour corriger si tu retires ou ajoutes de l'argent.</div><label class="f">Montant disponible (€)<input id="trv" type="number" inputmode="decimal" step="0.01" value="${esc(cur)}"></label><button class="btn" style="width:100%;margin-top:16px" data-trsave>Enregistrer</button>`}
 function readGoals(){document.querySelectorAll('[data-gi]').forEach(e=>{const g=E.list[+e.dataset.gi];g[e.dataset.gk]=e.dataset.gk==='target'?(parseFloat(e.value)||0):e.value})}
@@ -511,9 +530,12 @@ function obFinish(){S.cfg={...S.cfg,done:true,name:OB.name||S.cfg.name||'Ma bout
 
 /* ---------- Événements ---------- */
 document.addEventListener('click',async e=>{
- const b=e.target.closest('button,[data-edit],[data-tedit],[data-gostock],#lb,#ov');if(!b)return;const d=b.dataset;
+ const b=e.target.closest('button,[data-edit],[data-tedit],[data-aedit],[data-gostock],#lb,#ov');if(!b)return;const d=b.dataset;
  if(b.id==='lb'){$('#lb').style.display='none';return}
  if(b.id==='ov'){closeSheet();return}
+ if(d.aedit){openSheet(autoForm(d.aedit));return}
+ if(d.asave){const k=d.asave,c={},n=$('#an').value.trim(),hh=$('#ah').value;if(n&&n!==AUTO[k][0])c.t=n;if(hh)c.h=hh;if(!$('#aon').checked)c.off=true;if(k==='old'){const j=parseInt($('#aj').value);if(j>0&&j!==30)c.j=j}S.cfg.auto={...(S.cfg.auto||{}),[k]:c};save();closeSheet();render();syncSoon();toast('Tâche enregistrée');return}
+ if(d.areset){const a={...(S.cfg.auto||{})};delete a[d.areset];S.cfg.auto=a;save();closeSheet();render();syncSoon();return}
  if('pon' in d&&$('#tpn')){b.disabled=true;try{await pushOn();$('#tpn').innerHTML='<div class="m">🔔 Notifications activées : tu seras prévenu à l\'heure choisie.</div>';toast('Notifications activées')}catch(x){toast(x.message||'Erreur');b.disabled=false}return}
  if('pon' in d||'poff' in d||'ptest' in d){const keep=[$('#sn').value,$('#stt').value,$('#std').value];try{if('pon' in d){b.disabled=true;await pushOn();toast('Notifications activées')}else if('poff' in d){await pushOff();toast('Notifications désactivées')}else{await pcall('/test',{device:devId(),app:'Resell'});toast('Notification envoyée')}}catch(x){toast(x.message||'Erreur');b.disabled=false}if(!('ptest' in d)){openSheet(settingsForm());$('#sn').value=keep[0];$('#stt').value=keep[1];$('#std').value=keep[2]}return}
  if(d.ob){obRead();if(d.ob==='done'){obFinish();return}if(d.ob==='skip')OB.treso='';if(OB.i===1&&!OB.name){toast('Donne un nom à ta boutique');return}OB.i++;rOb();return}
@@ -521,7 +543,7 @@ document.addEventListener('click',async e=>{
  if(d.obg){obRead();const k=d.obg;if(k in OB.goals)delete OB.goals[k];else OB.goals[k]=k==='bn'||k==='ca'?100:10;rOb();return}
  if('imp' in d){pickImport();return}
  if(d.tab){if(d.tab!==tab){q='';showAll=false}tab=d.tab;render();$('#sc').scrollTop=0;return}
- if('post' in d){let p=null;try{p=localStorage.getItem(KEY+'post')}catch(x){}try{localStorage.setItem(KEY+'post',p===TODAY?'':TODAY)}catch(x){}render();return}
+ if('post' in d){let p=null;try{p=localStorage.getItem(KEY+'post')}catch(x){}try{localStorage.setItem(KEY+'post',p===TODAY?'':TODAY)}catch(x){}render();syncSoon();return}
  if('gostock' in d){tab='stock';filt='stock';render();$('#sc').scrollTop=0;return}
  if(d.per){per=d.per;render();return}
  if(d.filt){filt=d.filt;render();return}
@@ -555,7 +577,8 @@ document.addEventListener('click',async e=>{
  if('goals' in d){E={list:(S.goals||[]).map(g=>({...g}))};openSheet(goalsForm());return}
  if('gadd' in d){readGoals();E.list.push({type:'bn',per:'mois',target:100,label:''});openSheet(goalsForm());return}
  if(d.gdel!==undefined){readGoals();E.list.splice(+d.gdel,1);openSheet(goalsForm());return}
- if('gsave' in d){readGoals();S.goals=E.list.slice(0,4);closeSheet();save();render();toast('Objectifs enregistrés');return}
+ if('gadd1' in d){E={add:true,list:[{type:'bn',per:'mois',target:100,label:''}]};openSheet(goalsForm());return}
+ if('gsave' in d){readGoals();E.list.forEach(g=>{if(g.per==='ech'){g.due=g.due||addD(TODAY,30);g.start=g.start&&g.start<=g.due?g.start:TODAY}else{delete g.due;delete g.start}});S.goals=(E.add?(S.goals||[]).concat(E.list):E.list).slice(0,4);closeSheet();save();render();toast('Objectifs enregistrés');return}
  if(d.copy){copyTxt(d.copy==='t'?fill(tplT(),AD):fill(tplD(),AD));return}
  if(d.cm){CM=d.cm;render();return}
  if('cadd' in d){const nm=[CD.c,CD.b].filter(Boolean).join(' ');editItem(null,{n:nm,c:CD.c||undefined,b:CD.b||undefined,a:+String(CD.p).replace(',','.')||null,p:Math.ceil((estimate(CD.b,CD.c,CD.et)||{v:0}).v*1.15)||null});return}
@@ -578,7 +601,7 @@ document.addEventListener('change',e=>{if(e.target.id==='tr'){const w=$('#twd');
  if(e.target.dataset&&'adsel' in e.target.dataset){const id=e.target.value;if(id)adFrom(id);else AD.id=null;render();return}
  if(e.target.id==='impf'&&e.target.files[0])readImport(e.target.files[0]);
  if(e.target.id==='fph'&&e.target.files[0])onPhoto(e.target.files[0]);
- if(e.target.dataset.gk==='type'){readGoals();openSheet(goalsForm())}});
+ if(e.target.dataset.gk==='type'||e.target.dataset.gk==='per'){readGoals();openSheet(goalsForm())}});
 render();phLoad();
 if(!S.cfg.done)openOb();
 syncSoon();
