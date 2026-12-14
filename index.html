@@ -288,7 +288,7 @@ const $=s=>document.querySelector(s);
 /* Hauteur réelle de l'écran (corrige un bug d'iPhone en mode app installée) */
 function fixH(){const a=document.getElementById('app');if(!a)return;let h=window.innerHeight;const portrait=window.innerWidth<window.innerHeight;if(navigator.standalone&&portrait&&screen.height>h)h=screen.height;a.style.height=h+'px'}
 fixH();['resize','orientationchange','pageshow','focus'].forEach(n=>window.addEventListener(n,()=>{fixH();setTimeout(fixH,300)}));document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fixH,100)});
-const APPV='1.33';
+const APPV='1.34';
 /* Nouveautés montrées une fois à l'ouverture après une mise à jour.
    À chaque mise à jour : ajouter une entrée en haut (seulement les ajouts et améliorations, jamais les suppressions). */
 const NEWS=[
@@ -721,6 +721,7 @@ function admForm(){const L=ADM||{codes:[],me:{}},a=accG()||{};
   ${c.linked?`<button class="pill" data-amr="${esc(c.code)}">Nouveau téléphone</button>`:''}<button class="pill" data-amt="${esc(c.code)}">${c.active?'Couper':'Réactiver'}</button><button class="pill" style="color:var(--dn);background:rgba(239,138,138,.12)" data-amd="${esc(c.code)}">${ADMDEL===c.code?'Confirmer':'Supprimer'}</button></div></div>`).join('');
  return`<div class="hd"><h2>Codes d'accès</h2><button class="lk" data-close>Fermer</button></div>
  <div class="m">Toi : ${L.me.used||0} annonces sur 30 jours, sans limite. Chaque code ne marche que sur un seul téléphone.</div>
+ <div class="c" style="background:var(--bg);margin-top:12px"><h2>Alertes</h2><div class="m" style="margin-top:6px">Tu reçois une notification quand quelqu'un atteint son plafond ou crée 5 annonces dans la journée.</div><button class="btn g" style="margin-top:10px;width:100%" data-amn>🔔 Tester l'alerte</button></div>
  <div class="c" style="background:var(--bg);margin-top:12px"><h2>Nouveau code</h2><div class="two"><label class="f">Prénom<input id="amn" placeholder="Lucas" autocomplete="off"></label><label class="f">Annonces / 30 jours<input id="aml" type="number" min="1" inputmode="numeric" value="30"></label></div>
  <button class="btn w" style="margin-top:12px" data-amc>Créer le code</button></div>
  <div class="c" style="background:var(--bg);margin-top:12px"><h2>Codes (${L.codes.length})</h2>${rows||'<div class="m" style="margin-top:6px">Aucun code pour l\'instant.</div>'}</div>`}
@@ -896,6 +897,7 @@ document.addEventListener('click',async e=>{
  if('adm' in d){ADMDEL=null;openSheet(admForm());admDo({op:'list'});return}
  if('amc' in d){const n=$('#amn').value.trim();if(!n){bad('#amn','Écris un prénom');return}const r=await admDo({op:'create',name:n,lim:+$('#aml').value||30});if(r&&r.code){toast('Code créé : '+r.code,'ok');admShare(r.code)}return}
  if(d.ams){admShare(d.ams);return}
+ if('amn' in d){admDo({op:'testnotif'},'Notification envoyée : regarde ton écran verrouillé');return}
  if(d.amr){admDo({op:'reset',code:d.amr},'Le code pourra être utilisé sur un nouveau téléphone');return}
  if(d.amt){const c=ADM&&ADM.codes.find(x=>x.code===d.amt);admDo({op:'set',code:d.amt,active:!(c&&c.active)},c&&c.active?'Code coupé':'Code réactivé');return}
  if(d.amd){if(ADMDEL!==d.amd){ADMDEL=d.amd;openSheet(admForm());return}ADMDEL=null;admDo({op:'delete',code:d.amd},'Code supprimé');return}
