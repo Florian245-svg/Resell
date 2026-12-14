@@ -279,10 +279,11 @@ const $=s=>document.querySelector(s);
 /* Hauteur réelle de l'écran (corrige un bug d'iPhone en mode app installée) */
 function fixH(){const a=document.getElementById('app');if(!a)return;let h=window.innerHeight;const portrait=window.innerWidth<window.innerHeight;if(navigator.standalone&&portrait&&screen.height>h)h=screen.height;a.style.height=h+'px'}
 fixH();['resize','orientationchange','pageshow','focus'].forEach(n=>window.addEventListener(n,()=>{fixH();setTimeout(fixH,300)}));document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fixH,100)});
-const APPV='1.25';
+const APPV='1.26';
 /* Nouveautés montrées une fois à l'ouverture après une mise à jour.
    À chaque mise à jour : ajouter une entrée en haut (seulement les ajouts et améliorations, jamais les suppressions). */
 const NEWS=[
+ {v:'1.26',l:['Annonces : titre avec tirets, description en liste et mots clés créés tout seuls, dans le style des meilleures annonces Vinted.','Nouveaux champs : genre, modèle, style et mots clés en plus.']},
  {v:'1.25',l:['Objectifs plus grands et en vert sur l\'accueil, pour voir ta progression d\'un coup d\'œil.']},
  {v:'1.24',l:['Accueil encore plus compact : tout tient sur un écran, navigation comprise.','Trésorerie sur une seule ligne, avec le montant en attente bien visible.','Quand tu as beaucoup de tâches, « Voir les autres tâches » les affiche toutes.']},
  {v:'1.23',l:['Objectifs : touche un objectif sur l\'accueil pour voir la liste des articles qu\'il compte (ventes du mois, de l\'année, ou articles en ligne).']},
@@ -310,8 +311,8 @@ const SOLD=s=>s==='envoi'||s==='envoye'||s==='fini';
 const SWE='<svg viewBox="0 0 24 24" fill="none" stroke="#eef4f4" stroke-width="1.6" stroke-linejoin="round"><path d="M9 3h6l5 3 2 7-3 1-1-3v10H6V11l-1 3-3-1 2-7z"/><path d="M9 3c.5 2 5.5 2 6 0"/></svg>';
 const SELLS={vet:['Vêtements',['Pull','T-shirt','Chemise','Sweat','Veste','Manteau','Jean','Pantalon','Short','Robe','Jupe']],sne:['Chaussures',['Sneakers','Bottes','Chaussures de ville','Sandales']],acc:['Accessoires',['Sac','Casquette','Ceinture','Bijou','Montre','Lunettes']],liv:['Livres, jeux',['Livre','Jeu vidéo','Jeu de société','BD']],dec:['Maison, déco',['Déco','Vaisselle','Linge de maison']],ele:['Électronique',['Téléphone','Console','Écouteurs','Accessoire tech']],aut:['Autre',['Autre']]};
 const ETATS=['Neuf avec étiquette','Neuf sans étiquette','Très bon état','Bon état','Satisfaisant'];
-const TPL_T='{article}[ {marque}][ {couleur}][ taille {taille}]';
-const TPL_D='{article}[ {marque}][ – taille {taille}]\n\n[État : {etat}\n][Couleur : {couleur}\n][Matière : {matiere}\n][Mesures : {mesures}\n][\n{details}\n]\n📦 Envoi rapide et soigné\n💬 Une question ou envie d\'un lot ? Écris-moi !';
+const TPL_T='{article}[ {marque}][ {genre}][ {taille}][ - {couleur}][ - {modele}][ - {style1}]';
+const TPL_D='[- {etatl}\n][- Taille {taille} ({mes})\n][{auth}\n]- Envoi rapide et soigné en 24/48h\n- Prix négociable\n\n[Mots clés : {motscles}]';
 const KEY='resell1';
 let showAllT=false,S={items:{},tasks:{},goals:[],treso:null,cfg:{}},PH={},tab='home',per='mois',filt='all',animK='',E=null,delArm=false,q='',showAll=false;
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
@@ -618,21 +619,32 @@ function vCoach(){const seg='<h1>Coach</h1><div class="seg" style="margin-top:10
  <datalist id="dlc">${allCats().map(c=>`<option value="${esc(c)}">`).join('')}</datalist><datalist id="dlb">${allBrands().map(c=>`<option value="${esc(c)}">`).join('')}</datalist>`}
 
 /* ---------- Annonce ---------- */
-let AD={id:null,a:'',b:'',t:'',co:'',et:'',ma:'',me:'',de:''};
-function fill(tpl,v){const map={article:v.a,marque:v.b,taille:v.t,couleur:v.co,etat:v.et,matiere:v.ma,mesures:v.me,details:v.de};
+const AD0=()=>({id:null,a:'',b:'',g:'',t:'',co:'',et:'',ma:'',me:'',de:'',mo:'',sty:'',kw:''});
+let AD=AD0();
+const cap=w=>w?w.charAt(0).toUpperCase()+w.slice(1):w,low=w=>w?w.charAt(0).toLowerCase()+w.slice(1):w;
+function motsCles(v){const tr=x=>(x||'').trim(),a=low(tr(v.a)),b=tr(v.b),g=tr(v.g).toLowerCase(),co=tr(v.co).toLowerCase(),out=[];
+ const add=x=>{x=tr(x);if(x&&!out.some(y=>y.toLowerCase()===x.toLowerCase()))out.push(x)};
+ add(b);if(a&&b)add(a+' '+b);if(a&&g)add(a+' '+g);if(a&&co)add(a+' '+co);
+ tr(v.mo).split(/,| - /).forEach(x=>add(tr(x).toLowerCase()));add(tr(v.ma).toLowerCase());if(tr(v.t))add('taille '+tr(v.t));
+ tr(v.sty).split(',').forEach(x=>add(low(tr(x))));tr(v.kw).split(',').forEach(x=>add(tr(x)));return out.join(', ')}
+function fill(tpl,v){const et=(v.et||'').trim(),de=(v.de||'').trim(),st1=cap(((v.sty||'').split(',')[0]||'').trim());
+ const map={article:v.a,marque:v.b,taille:v.t,couleur:v.co,etat:v.et,matiere:v.ma,mesures:v.me,details:v.de,genre:v.g,modele:v.mo,style:v.sty,style1:st1,etatl:et&&de?et+', '+low(de):et||cap(de),mes:(v.me||'').trim()||'mesures en photos',auth:(v.b||'').trim()?'- 100% authentique, étiquettes intérieures présentes':'',motscles:motsCles(v)};
  const rep=s=>s.replace(/\{(\w+)\}/g,(m,k)=>k in map?(map[k]||'').trim():m);
  let out=tpl.replace(/\[([^\[\]]*)\]/g,(m,inner)=>{const ks=[...inner.matchAll(/\{(\w+)\}/g)].map(z=>z[1]);return ks.every(k=>(map[k]||'').trim())?rep(inner):''});
  return rep(out).replace(/[ \t]+/g,' ').replace(/\n{3,}/g,'\n\n').trim()}
 const tplT=()=>S.cfg.tplT||TPL_T,tplD=()=>S.cfg.tplD||TPL_D;
-function adFrom(id){const x=S.items[id];if(!x)return;const a=x.ad||{};AD={id,a:a.a||x.c||x.n||'',b:a.b||x.b||guessBrand(x.n),t:a.t||'',co:a.co||'',et:a.et||'',ma:a.ma||'',me:a.me||'',de:a.de||''}}
+function adFrom(id){const x=S.items[id];if(!x)return;const a=x.ad||{};AD={...AD0(),...a,id,a:a.a||x.c||x.n||'',b:a.b||x.b||guessBrand(x.n)}}
 function vAd(){const st=items().filter(x=>!SOLD(x.s)),x=AD,T=fill(tplT(),x),Dd=fill(tplD(),x);
  const inp=(k,l,ph,list)=>`<label class="f">${l}<input data-ad="${k}" value="${esc(x[k])}" placeholder="${esc(ph)}"${list?` list="${list}"`:''} autocomplete="off"></label>`;
  let h=`<h1>Annonce</h1><div class="sub">Remplis les infos : le titre et la description s'écrivent tout seuls.</div><div class="c">
  <label class="f" style="margin-top:0">Article du stock (facultatif)<select data-adsel><option value="">Aucun</option>${st.map(i=>`<option value="${esc(i.id)}"${AD.id===i.id?' selected':''}>${esc(i.n)}</option>`).join('')}</select></label>
- ${inp('a','Article','-','dlc')}<div class="two">${inp('b','Marque','-','dlb')}${inp('t','Taille','-')}</div>
- <div class="two">${inp('co','Couleur','-')}<label class="f">État<select data-ad="et"><option value=""${x.et?'':' selected'}>-</option>${ETATS.map(e=>`<option${x.et===e?' selected':''}>${e}</option>`).join('')}</select></label></div>
+ ${inp('a','Article','-','dlc')}<div class="two">${inp('b','Marque','-','dlb')}<label class="f">Genre<select data-ad="g">${['','Homme','Femme','Unisexe'].map(e=>`<option value="${e}"${(x.g||'')===e?' selected':''}>${e||'-'}</option>`).join('')}</select></label></div>
+ <div class="two">${inp('t','Taille','-')}${inp('co','Couleur','-')}</div>
+ ${inp('mo','Modèle, détails','-')}
+ <div class="two"><label class="f">État<select data-ad="et"><option value=""${x.et?'':' selected'}>-</option>${ETATS.map(e=>`<option${x.et===e?' selected':''}>${e}</option>`).join('')}</select></label>${inp('sty','Style','-')}</div>
+ <label class="f">Précision sur l'état<input data-ad="de" value="${esc(x.de)}" placeholder="-" autocomplete="off"></label>
  <div class="two">${inp('ma','Matière','-')}${inp('me','Mesures','-')}</div>
- <label class="f">Détails, défauts<textarea data-ad="de" placeholder="-">${esc(x.de)}</textarea></label></div>
+ ${inp('kw','Mots clés en plus','-')}</div>
  <div id="adP">${priceOut()}</div><div class="c"><div class="hd" style="margin:0"><h2>Titre</h2><button class="pill" data-copy="t">Copier le titre</button></div><div class="out" id="adT">${esc(T)}</div>
  <div class="hd" style="margin:14px 0 0"><h2>Description</h2><button class="pill" data-copy="d">Copier la description</button></div><div class="out" id="adD">${esc(Dd)}</div>
  ${AD.id?`<button class="btn w" style="margin-top:14px" data-adsave>Enregistrer dans l'article</button>`:''}
@@ -716,7 +728,7 @@ function taskForm(){const t=E;return`<div class="hd"><h2>${t.id?'Modifier la tâ
 function settingsForm(focus){return`<div class="hd"><h2>Réglages</h2><button class="lk" data-close>Fermer</button></div>
  <label class="f">Nom de la boutique<input id="sn" value="${esc(S.cfg.name||'')}" placeholder="Ma boutique"></label>
  <label class="f">Ce que tu vends</label><div class="chips" style="margin-top:6px">${Object.entries(SELLS).map(([k,v])=>`<button class="chip${(S.cfg.sells||[]).includes(k)?' on':''}" data-sell="${k}">${v[0]}</button>`).join('')}</div>
- <div class="c" style="background:var(--bg);margin-top:14px"${focus==='tpl'?' id="tplbox"':''}><h2>Modèles d'annonce</h2><div class="m" style="margin-top:6px">Mots disponibles : {article} {marque} {taille} {couleur} {etat} {matiere} {mesures} {details}. Ce qui est entre [crochets] n'apparaît que si le champ est rempli.</div>
+ <div class="c" style="background:var(--bg);margin-top:14px"${focus==='tpl'?' id="tplbox"':''}><h2>Modèles d'annonce</h2><div class="m" style="margin-top:6px">Mots disponibles : {article} {marque} {genre} {taille} {couleur} {modele} {style} {style1} {etat} {etatl} {details} {matiere} {mesures} {mes} {auth} {motscles}. Ce qui est entre [crochets] n'apparaît que si le champ est rempli.</div>
  <label class="f">Titre<textarea id="stt" style="min-height:60px">${esc(tplT())}</textarea></label>
  <label class="f">Description<textarea id="std" style="min-height:200px">${esc(tplD())}</textarea></label>
  <button class="lk" data-tplreset>Remettre les modèles d'origine</button></div>
@@ -802,8 +814,8 @@ document.addEventListener('click',async e=>{
  if(d.copy){copyTxt(d.copy==='t'?fill(tplT(),AD):fill(tplD(),AD));return}
  if(d.cm){CM=d.cm;render();return}
  if('cadd' in d){const nm=[CD.c,CD.b].filter(Boolean).join(' ');editItem(null,{n:nm,c:CD.c||undefined,b:CD.b||undefined,a:+String(CD.p).replace(',','.')||null,p:Math.ceil((estimate(CD.b,CD.c,CD.et)||{v:0}).v*1.15)||null});return}
- if('adnew' in d){AD={id:null,a:'',b:'',t:'',co:'',et:'',ma:'',me:'',de:''};render();return}
- if('adsave' in d){const x=S.items[AD.id];if(!x)return;const ad={a:AD.a,b:AD.b,t:AD.t,co:AD.co,et:AD.et,ma:AD.ma,me:AD.me,de:AD.de};put('items',AD.id,{...x,ad,b:x.b||AD.b||undefined});toast('Enregistré dans l\'article');return}
+ if('adnew' in d){AD=AD0();render();return}
+ if('adsave' in d){const x=S.items[AD.id];if(!x)return;const ad={};for(const k in AD)if(k!=='id'&&AD[k])ad[k]=AD[k];put('items',AD.id,{...x,ad,b:x.b||AD.b||undefined});toast('Enregistré dans l\'article');return}
  if(d.settings!==undefined){delArm=false;openSheet(settingsForm(d.settings));if(d.settings==='tpl'){const t=$('#tplbox');if(t)t.scrollIntoView()}return}
  if(d.sell){const k=d.sell,s=S.cfg.sells||[];S.cfg.sells=s.includes(k)?s.filter(x=>x!==k):s.concat(k);const sn=$('#sn').value,stt=$('#stt').value,std=$('#std').value;openSheet(settingsForm());$('#sn').value=sn;$('#stt').value=stt;$('#std').value=std;return}
  if('tplreset' in d){$('#stt').value=TPL_T;$('#std').value=TPL_D;return}
