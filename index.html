@@ -189,7 +189,13 @@ main:has(>.home){padding-bottom:8px}
 .trs.tc .tcol{display:flex;flex-direction:column;gap:3px}.trs.tc .tw{flex:none;padding-left:12px;border-left:1px solid var(--ln)}
 .trs.tc .v2{font:700 15px/1.1 Cinzel,serif;color:var(--wa);white-space:nowrap}
 .home .tmore{display:block;width:100%;text-align:left;min-height:32px;padding:4px 0;font-size:13.5px}
-@media (max-width:360px){.trs.tc .ic{display:none}.home .top .dt{display:none}}.home .alert .m{font-size:12.5px;line-height:1.3}.home .alert .ic{width:30px;height:30px}
+@media (max-width:360px){.trs.tc .ic{display:none}.home .top .dt{display:none}}
+.home .gi .gv{color:var(--ok)}.home .gi .bar i{background:var(--ok)}.home .gi .bar.tm i{background:var(--mu2)}
+@media (min-height:721px){
+ .home .gg{gap:8px}.home .gi{padding:10px 12px}
+ .home .gi .gl{font-size:13px}.home .gi .gv{font-size:18px;margin-top:2px}.home .gi .gv span{font-size:13px}
+ .home .gi .bar{height:7px;margin-top:6px}.home .gi .bar.tm{height:3px;margin-top:4px}
+}.home .alert .m{font-size:12.5px;line-height:1.3}.home .alert .ic{width:30px;height:30px}
 @media (max-height:720px){
  .home .top .eb{display:none}
  .home .top{margin-bottom:8px}.home .top h1{font-size:17px}.home .top .eb{font-size:10.5px}.home .gear{width:34px;height:34px}
@@ -273,10 +279,11 @@ const $=s=>document.querySelector(s);
 /* Hauteur réelle de l'écran (corrige un bug d'iPhone en mode app installée) */
 function fixH(){const a=document.getElementById('app');if(!a)return;let h=window.innerHeight;const portrait=window.innerWidth<window.innerHeight;if(navigator.standalone&&portrait&&screen.height>h)h=screen.height;a.style.height=h+'px'}
 fixH();['resize','orientationchange','pageshow','focus'].forEach(n=>window.addEventListener(n,()=>{fixH();setTimeout(fixH,300)}));document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fixH,100)});
-const APPV='1.24';
+const APPV='1.25';
 /* Nouveautés montrées une fois à l'ouverture après une mise à jour.
    À chaque mise à jour : ajouter une entrée en haut (seulement les ajouts et améliorations, jamais les suppressions). */
 const NEWS=[
+ {v:'1.25',l:['Objectifs plus grands et en vert sur l\'accueil, pour voir ta progression d\'un coup d\'œil.']},
  {v:'1.24',l:['Accueil encore plus compact : tout tient sur un écran, navigation comprise.','Trésorerie sur une seule ligne, avec le montant en attente bien visible.','Quand tu as beaucoup de tâches, « Voir les autres tâches » les affiche toutes.']},
  {v:'1.23',l:['Objectifs : touche un objectif sur l\'accueil pour voir la liste des articles qu\'il compte (ventes du mois, de l\'année, ou articles en ligne).']},
  {v:'1.22',l:['Accueil repensé : tout tient sur un seul écran, avec ton bénéfice en grand, le chiffre d\'affaires et les ventes juste à côté.','Trésorerie, tâches du jour et objectifs plus compacts, en grille de deux colonnes.']},
