@@ -266,10 +266,11 @@ const $=s=>document.querySelector(s);
 /* Hauteur réelle de l'écran (corrige un bug d'iPhone en mode app installée) */
 function fixH(){const a=document.getElementById('app');if(!a)return;let h=window.innerHeight;const portrait=window.innerWidth<window.innerHeight;if(navigator.standalone&&portrait&&screen.height>h)h=screen.height;a.style.height=h+'px'}
 fixH();['resize','orientationchange','pageshow','focus'].forEach(n=>window.addEventListener(n,()=>{fixH();setTimeout(fixH,300)}));document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fixH,100)});
-const APPV='1.22';
+const APPV='1.23';
 /* Nouveautés montrées une fois à l'ouverture après une mise à jour.
    À chaque mise à jour : ajouter une entrée en haut (seulement les ajouts et améliorations, jamais les suppressions). */
 const NEWS=[
+ {v:'1.23',l:['Objectifs : touche un objectif sur l\'accueil pour voir la liste des articles qu\'il compte (ventes du mois, de l\'année, ou articles en ligne).']},
  {v:'1.22',l:['Accueil repensé : tout tient sur un seul écran, avec ton bénéfice en grand, le chiffre d\'affaires et les ventes juste à côté.','Trésorerie, tâches du jour et objectifs plus compacts, en grille de deux colonnes.']},
  {v:'1.21',l:['Une vente annulée puis revendue plus tard est bien datée du jour de la revente.','Accueil : si une vente n\'a pas de date, l\'app te dit pourquoi elle n\'apparaît que dans « Total ».']},
  {v:'1.20',l:['Plus sûr : si tes données deviennent illisibles, l\'app en garde une copie de secours et te prévient au lieu de repartir de zéro.']},
@@ -335,6 +336,13 @@ const brand=x=>x.b||(x.ad&&x.ad.b)||guessBrand(x.n)||'Autre';
 const GT={ca:['CA','€'],bn:['Bénéfice','€'],n:['Articles vendus',''],ligne:['Articles en ligne','']};
 const PL={mois:'ce mois',annee:'cette année',total:'au total'};
 const dFR=k=>k?k.slice(8,10)+'/'+k.slice(5,7):'';
+function gItems(g){if(g.type==='ligne')return items().filter(x=>x.s==='ligne');if(g.per==='ech')return items().filter(x=>SOLD(x.s)&&x.dv&&x.dv>=(g.start||'')&&x.dv<=(g.due||'9'));return stats(g.per).list}
+function gLabel(g){const ech=g.per==='ech'&&g.due&&g.type!=='ligne';return g.label||(GT[g.type]?GT[g.type][0]:'')+' '+(g.type==='ligne'?'':ech?'d\'ici le '+dFR(g.due):PL[g.per]||'')}
+function goalView(i){const g=(S.goals||[])[i];if(!g)return'';const l=gItems(g).slice().sort((a,b)=>(b.dv||b.dl||'').localeCompare(a.dv||a.dl||'')),on=g.type==='ligne';
+ let h=`<div class="hd"><h2>${esc(gLabel(g))}</h2><button class="lk" data-close>Fermer</button></div><div class="m" style="margin-bottom:10px">${l.length} article${l.length>1?'s':''} ${on?'en ligne':'vendu'+(l.length>1?'s':'')}</div>`;
+ if(!l.length)h+=emp('bag',on?'Aucun article en ligne pour le moment.':'Aucune vente sur cette période pour le moment.');
+ h+='<div class="rs">'; l.forEach(x=>{const b=ben(x);h+=`<div class="row">${thumb(x)}<div class="nm" data-edit="${esc(x.id)}"><b>${esc(x.n)}</b><div class="m">${on?(x.dl?'En ligne depuis le '+dFR(x.dl):'En ligne'):esc((STS[x.s]||STS.fini)[0])+(x.dv?' · '+dFR(x.dv):'')}</div></div><div class="pr">${on?`<b>${eur(x.p)}</b>`:`<b>${eur(x.v)}</b><span class="${b>=0?'pos':'neg'}">${b>=0?'+':''}${eur(b)}</span>`}</div></div>`});
+ return h+'</div>'}
 function gval(g){if(g.per==='ech'&&g.type!=='ligne'){const s=items().filter(x=>SOLD(x.s)&&x.dv&&x.dv>=(g.start||'')&&x.dv<=(g.due||'9'));return g.type==='ca'?s.reduce((t,x)=>t+(+x.v||0),0):g.type==='bn'?s.reduce((t,x)=>t+ben(x),0):s.length}
  if(g.type==='ligne')return items().filter(x=>x.s==='ligne').length;return stats(g.per)[g.type]}
 const thOf=x=>PH[x.id]&&(PH[x.id].th||PH[x.id].ph);
@@ -436,8 +444,8 @@ function vHome(){
  h+=`</div>${up?`<div class="m" style="margin-top:8px">${up} tâche${up>1?'s':''} à venir</div>`:''}${autoOffList()}</div>`;
  h+=`<div class="c"><div class="hd"><h2>Objectifs</h2><div style="display:flex;gap:8px">${gs.length<4?'<button class="pill" data-gadd1>+ Ajouter</button>':''}${gs.length?'<button class="lk" data-goals>Modifier</button>':''}</div></div>`;
  if(!gs.length)h+=emp('flag',`Ajoute jusqu'à 4 objectifs pour suivre ta progression.`);
- h+=`<div class="gg">`;gs.forEach(g=>{const v=gval(g),p=g.target>0?Math.min(100,v/g.target*100):0,u=GT[g.type]?GT[g.type][1]:'';const ech=g.per==='ech'&&g.due&&g.type!=='ligne',tot=ech?Math.max(1,days(g.start||TODAY,g.due)):1,rest=ech?days(TODAY,g.due):0,tp=ech?Math.min(100,Math.max(0,(tot-rest)/tot*100)):0;
- h+=`<div class="gi"><div class="gl">${esc(g.label||(GT[g.type]?GT[g.type][0]:'')+' '+(g.type==='ligne'?'':ech?'d\'ici le '+dFR(g.due):PL[g.per]||''))}</div><div class="gv${p>=100?' pos':''}">${u?eur0(v):v} <span>/ ${u?eur0(g.target):esc(g.target)}${p>=100?' ✓':''}</span>${ech?`<em class="gr">${rest>0?rest+' j':rest===0?'J-0':'Fini'}</em>`:''}</div><div class="bar${p>=100?' ok':''}"><i style="width:${p}%"></i></div>${ech?`<div class="bar tm"><i style="width:${tp}%"></i></div>`:''}</div>`});
+ h+=`<div class="gg">`;gs.forEach((g,gi)=>{const v=gval(g),p=g.target>0?Math.min(100,v/g.target*100):0,u=GT[g.type]?GT[g.type][1]:'';const ech=g.per==='ech'&&g.due&&g.type!=='ligne',tot=ech?Math.max(1,days(g.start||TODAY,g.due)):1,rest=ech?days(TODAY,g.due):0,tp=ech?Math.min(100,Math.max(0,(tot-rest)/tot*100)):0;
+ h+=`<div class="gi" data-gview="${gi}" role="button" style="cursor:pointer"><div class="gl">${esc(g.label||(GT[g.type]?GT[g.type][0]:'')+' '+(g.type==='ligne'?'':ech?'d\'ici le '+dFR(g.due):PL[g.per]||''))}</div><div class="gv${p>=100?' pos':''}">${u?eur0(v):v} <span>/ ${u?eur0(g.target):esc(g.target)}${p>=100?' ✓':''}</span>${ech?`<em class="gr">${rest>0?rest+' j':rest===0?'J-0':'Fini'}</em>`:''}</div><div class="bar${p>=100?' ok':''}"><i style="width:${p}%"></i></div>${ech?`<div class="bar tm"><i style="width:${tp}%"></i></div>`:''}</div>`});
  h+=`</div></div>`;
  h+=`</div>`;
  return h}
@@ -720,7 +728,8 @@ function obFinish(){lsS('seen',APPV);S.cfg={...S.cfg,done:true,name:OB.name||S.c
 
 /* ---------- Événements ---------- */
 document.addEventListener('click',async e=>{
- const b=e.target.closest('button,[data-edit],[data-tedit],[data-aedit],[data-gostock],[data-tab],#lb,#ov');if(!b)return;const d=b.dataset;
+ const b=e.target.closest('button,[data-edit],[data-tedit],[data-aedit],[data-gostock],[data-tab],[data-gview],#lb,#ov');if(!b)return;const d=b.dataset;
+ if(d.gview!==undefined){openSheet(goalView(+d.gview));return}
  if(b.id==='lb'){$('#lb').style.display='none';return}
  if(b.id==='ov'){closeSheet();return}
  if(d.remt){const k=d.remt,r=rem(k);S.cfg.rem={...(S.cfg.rem||{}),[k]:{...((S.cfg.rem||{})[k]||{}),on:!r.on}};save();syncSoon();b.classList.toggle('g',r.on);b.textContent=r.on?'Non':'Oui';return}
