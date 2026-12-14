@@ -178,12 +178,18 @@ main:has(>.home){padding-bottom:8px}
 .home .empty{padding:8px}
 .home .gg{gap:8px;margin-top:2px}
 .home .gi{padding:9px 11px}
-.home .gi .gl{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home .gi .gl{font-size:12px;display:flex;gap:6px;align-items:baseline}.home .gi .gl span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .home .gi .gv{font-size:15.5px;margin-top:2px}.home .gi .gv span{font-size:12px}
 .home .gi .bar{margin-top:5px}.home .gi .bar.tm{margin-top:3px}
 .home .gi .gv{display:flex;align-items:baseline;gap:4px}.home .gi .gv span{flex:1;overflow:hidden;text-overflow:ellipsis}
 .gi .gr{font-style:normal;font-size:11.5px;font-weight:600;color:var(--mu);flex:none}
-.home .alert{padding:8px 12px;margin-bottom:8px}.home .alert .m{font-size:12.5px;line-height:1.3}.home .alert .ic{width:30px;height:30px}
+.home .alert{padding:8px 12px;margin-bottom:8px}
+.home .top.tl1{display:flex;align-items:center;gap:10px}.home .top.tl1 h1{flex:1;margin:0}.home .top .dt{flex:none;white-space:nowrap}
+.alert.sl{gap:10px}.alert.sl b{display:block;font-size:14px;line-height:1.2}.alert.sl .m{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.alert.sl .btn{min-height:34px;padding:6px 12px;font-size:13px}
+.trs.tc .tcol{display:flex;flex-direction:column;gap:3px}.trs.tc .tw{flex:none;padding-left:12px;border-left:1px solid var(--ln)}
+.trs.tc .v2{font:700 15px/1.1 Cinzel,serif;color:var(--wa);white-space:nowrap}
+.home .tmore{display:block;width:100%;text-align:left;min-height:32px;padding:4px 0;font-size:13.5px}
+@media (max-width:360px){.trs.tc .ic{display:none}.home .top .dt{display:none}}.home .alert .m{font-size:12.5px;line-height:1.3}.home .alert .ic{width:30px;height:30px}
 @media (max-height:720px){
  .home .top .eb{display:none}
  .home .top{margin-bottom:8px}.home .top h1{font-size:17px}.home .top .eb{font-size:10.5px}.home .gear{width:34px;height:34px}
@@ -193,7 +199,8 @@ main:has(>.home){padding-bottom:8px}
  .home .c{padding:10px 12px}.trs.tc{padding:8px 10px 8px 12px}.trs.tc .ic{width:30px;height:30px}.trs.tc b.v{font-size:17px}
  .home .hd{margin-bottom:2px}.home .hd .pill,.home .hd .lk{min-height:28px}
  .home .task{min-height:36px;padding:2px 0}
- main:has(>.home){padding-top:6px}.home .top{margin-bottom:6px}
+ main:has(>.home){padding-top:6px;padding-bottom:2px}.home .top{margin-bottom:6px}
+ .home .alert{padding:5px 10px;margin-bottom:6px}.alert.sl .btn{min-height:30px;padding:4px 11px}.alert.sl .ic{width:26px;height:26px}.home .tmore{min-height:28px;padding:2px 0}.home .gg{gap:5px}
  .home .c{padding:8px 12px}.hero.hc{padding:9px 14px}.hero.hc .hr{margin-top:2px}.home .task .tt{font-size:14.5px}
  .home .gg{gap:6px}.home .gi{padding:7px 10px}.home .gi .gl{font-size:11px}.home .gi .gv{font-size:14px;margin-top:1px}.home .gi .bar{height:5px;margin-top:4px}
 }
@@ -266,10 +273,11 @@ const $=s=>document.querySelector(s);
 /* Hauteur réelle de l'écran (corrige un bug d'iPhone en mode app installée) */
 function fixH(){const a=document.getElementById('app');if(!a)return;let h=window.innerHeight;const portrait=window.innerWidth<window.innerHeight;if(navigator.standalone&&portrait&&screen.height>h)h=screen.height;a.style.height=h+'px'}
 fixH();['resize','orientationchange','pageshow','focus'].forEach(n=>window.addEventListener(n,()=>{fixH();setTimeout(fixH,300)}));document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fixH,100)});
-const APPV='1.23';
+const APPV='1.24';
 /* Nouveautés montrées une fois à l'ouverture après une mise à jour.
    À chaque mise à jour : ajouter une entrée en haut (seulement les ajouts et améliorations, jamais les suppressions). */
 const NEWS=[
+ {v:'1.24',l:['Accueil encore plus compact : tout tient sur un écran, navigation comprise.','Trésorerie sur une seule ligne, avec le montant en attente bien visible.','Quand tu as beaucoup de tâches, « Voir les autres tâches » les affiche toutes.']},
  {v:'1.23',l:['Objectifs : touche un objectif sur l\'accueil pour voir la liste des articles qu\'il compte (ventes du mois, de l\'année, ou articles en ligne).']},
  {v:'1.22',l:['Accueil repensé : tout tient sur un seul écran, avec ton bénéfice en grand, le chiffre d\'affaires et les ventes juste à côté.','Trésorerie, tâches du jour et objectifs plus compacts, en grille de deux colonnes.']},
  {v:'1.21',l:['Une vente annulée puis revendue plus tard est bien datée du jour de la revente.','Accueil : si une vente n\'a pas de date, l\'app te dit pourquoi elle n\'apparaît que dans « Total ».']},
@@ -298,7 +306,7 @@ const ETATS=['Neuf avec étiquette','Neuf sans étiquette','Très bon état','Bo
 const TPL_T='{article}[ {marque}][ {couleur}][ taille {taille}]';
 const TPL_D='{article}[ {marque}][ – taille {taille}]\n\n[État : {etat}\n][Couleur : {couleur}\n][Matière : {matiere}\n][Mesures : {mesures}\n][\n{details}\n]\n📦 Envoi rapide et soigné\n💬 Une question ou envie d\'un lot ? Écris-moi !';
 const KEY='resell1';
-let S={items:{},tasks:{},goals:[],treso:null,cfg:{}},PH={},tab='home',per='mois',filt='all',animK='',E=null,delArm=false,q='',showAll=false;
+let showAllT=false,S={items:{},tasks:{},goals:[],treso:null,cfg:{}},PH={},tab='home',per='mois',filt='all',animK='',E=null,delArm=false,q='',showAll=false;
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 let BROKE=false;try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.items)S=x}catch(e){/* données illisibles : on garde une copie intacte avant toute écriture */try{const raw=localStorage.getItem(KEY);if(raw&&!localStorage.getItem(KEY+'secours'))localStorage.setItem(KEY+'secours',raw);BROKE=true}catch(_){}}
 S.tasks=S.tasks||{};S.goals=S.goals||[];S.cfg=S.cfg||{};
@@ -423,14 +431,15 @@ const emp=(ic,t)=>`<div class="empty"><span class="ei">${ICO[ic]}</span>${t}</di
 function vHome(){
  const k=stats(per),gs=S.goals||[];
  const d=new Date(),ds=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
- let h=`<div class="home"><div class="top"><div style="flex:1"><div class="eb">${esc(ds.charAt(0).toUpperCase()+ds.slice(1))}</div><h1>${esc(S.cfg.name||'Ma boutique')}</h1></div><button class="gear" data-settings aria-label="Réglages">${ICO.gear}</button></div>
+ const dsh=d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
+ let h=`<div class="home"><div class="top tl1"><button class="gear" data-settings aria-label="Réglages">${ICO.gear}</button><h1>${esc(S.cfg.name||'Ma boutique')}</h1><div class="eb dt" title="${esc(ds)}">${esc(dsh.replace(/\.$/,''))}</div></div>
  <div class="hero hc"><div class="hh"><div class="eb">Bénéfice</div><div class="seg sm">${[['mois','Mois'],['annee','Année'],['total','Total']].map(([p,l])=>`<button class="${p===per?'on':''}" data-per="${p}">${l}</button>`).join('')}</div></div><div class="hr"><b class="big cnt ${k.bn<0?'neg':'pos'}" data-to="${k.bn}" data-u="€">${eur0(k.bn)}</b>
  <div class="hl"><span>CA <b class="cnt" data-to="${k.ca}" data-u="€">${eur0(k.ca)}</b></span><span><b class="cnt" data-to="${k.n}">${k.n}</b> vente${k.n>1?'s':''}</span></div></div></div>`;
  {const nd=per==='total'?0:items().filter(x=>SOLD(x.s)&&!x.dv&&!x.yr).length;if(nd)h+=`<div class="m nd">${nd} vente${nd>1?'s':''} sans date ${nd>1?'sont comptées':'est comptée'} seulement dans « Total ».</div>`;}
- const le=S.cfg.lastExp,nIt=items().length;
- if(nIt>=3&&(!le||days(le,TODAY)>=7))h+=`<div class="alert"><span class="ic">${ICO.save}</span><div style="flex:1"><b style="display:block;font-size:15px">Sauvegarde</b><div class="m" style="margin-top:1px">${le?'Dernière il y a '+days(le,TODAY)+' jours':'Jamais faite'} : tes données sont seulement sur ce téléphone.</div></div><button class="btn" data-exp="json">Sauvegarder</button></div>`;
+ const le=S.cfg.lastExp,nIt=items().length,alrt=nIt>=3&&(!le||days(le,TODAY)>=7);
+ if(nIt>=3&&(!le||days(le,TODAY)>=7))h+=`<div class="alert sl"><span class="ic">${ICO.save}</span><div style="flex:1;min-width:0"><b>Sauvegarde</b><div class="m">${le?'Dernière il y a '+days(le,TODAY)+' jours':'Jamais faite'}</div></div><button class="btn" data-exp="json">Sauvegarder</button></div>`;
  {const has=typeof S.treso==='number',tv=has?S.treso+flow():0,pe=items().filter(x=>x.s==='envoi'||x.s==='envoye').reduce((t,x)=>t+(+x.v||0),0);
- h+=`<div class="c trs tc"><span class="ic">${ICO.wallet}</span><div style="flex:1"><div class="eb">Trésorerie</div><div class="tl">${has?`<b class="v" style="color:${tv<0?'var(--dn)':'var(--tx)'}">${eur(tv)}</b>${pe?`<span class="ta">dont ${eur(pe)} en attente</span>`:''}`:'<span class="m">Pas encore définie</span>'}</div></div><button class="pill" data-treso>${has?'Ajuster':'Définir'}</button></div>`;}
+ h+=`<div class="c trs tc"><span class="ic">${ICO.wallet}</span><div class="tcol" style="flex:1"><div class="eb">Trésorerie</div>${has?`<b class="v" style="color:${tv<0?'var(--dn)':'var(--tx)'}">${eur(tv)}</b>`:'<span class="m">Pas encore définie</span>'}</div>${has&&pe?`<div class="tcol tw"><div class="eb">En attente</div><b class="v2">${eur(pe)}</b></div>`:''}<button class="pill" data-treso>${has?'Ajuster':'Définir'}</button></div>`;}
  const ns=items().filter(x=>x.s==='stock').length;let pd=null;try{pd=localStorage.getItem(KEY+'post')}catch(x){}
  const at=autoTasks(),mt=Object.entries(S.tasks||{}).map(([id,x])=>({id,...x})).map(x=>x.r&&x.ld===TODAY?{...x,done:true}:x).filter(x=>(!x.done&&x.d<=TODAY)||(x.done&&(x.dd===TODAY||x.ld===TODAY))).sort((a,b)=>(a.done-b.done)||((a.h||'99')<(b.h||'99')?-1:(a.h||'99')>(b.h||'99')?1:0)||(a.o||0)-(b.o||0));
  const showPost=ns&&!ac('post').off;
@@ -438,14 +447,17 @@ function vHome(){
  const tAll=(showPost?1:0)+at.length+mt.length,tDone=(showPost&&pd===TODAY?1:0)+mt.filter(x=>x.done).length;
  h+=`<div class="c"><div class="hd"><div style="display:flex;align-items:baseline;gap:10px"><h2>Aujourd'hui</h2>${tAll?`<span class="cnt2">${tDone}/${tAll}</span>`:''}</div><button class="pill" data-addtask>+ Tâche</button></div><div>`;
  if(!at.length&&!mt.length&&!showPost)h+=emp('ok',`Rien à faire aujourd'hui.`);
+ const h0=h;h='';
   if(showPost)h+=`<div class="task${pd===TODAY?' done':''}"><button class="ck${pd===TODAY?' on':''}" data-post aria-label="Fait">${pd===TODAY?'✓':''}</button><span class="tt" data-aedit="post" style="cursor:pointer">${esc(aName('post'))}</span><span class="tag b" data-gostock style="cursor:pointer">${ns} pas en ligne</span></div>`;
  at.forEach(t=>h+=`<div class="task"><button class="ck" data-auto="${t.k}" data-id="${esc(t.id)}" aria-label="Fait"></button><span class="tt" data-aedit="${t.k}" style="cursor:pointer">${esc(t.t)}</span><span class="tag">${esc(t.tag)}</span></div>`);
  mt.forEach(t=>h+=`<div class="task${t.done?' done':''}"><button class="ck${t.done?' on':''}" data-tk="${esc(t.id)}" aria-label="Fait">${t.done?'✓':''}</button><span class="tt" data-tedit="${esc(t.id)}">${esc(t.t)}</span>${t.h?`<span class="tag b">${esc(t.h)}</span>`:''}${t.r?'<span class="tag b" title="'+esc(repLabel(t))+'">↻</span>':''}${t.d<TODAY&&!t.done?'<span class="tag" style="background:var(--dns);color:var(--dn)">En retard</span>':''}</div>`);
- h+=`</div>${up?`<div class="m" style="margin-top:8px">${up} tâche${up>1?'s':''} à venir</div>`:''}${autoOffList()}</div>`;
+ {const rows=h.split('<div class="task').slice(1).map(r=>'<div class="task'+r),TMAX=(innerHeight<720?3:4)-(alrt?1:0),cut=!showAllT&&rows.length>TMAX+1;
+  h=h0+(cut?rows.slice(0,TMAX):rows).join('')+(cut?`<button class="lk tmore" data-tmore>Voir ${rows.length-TMAX} autre${rows.length-TMAX>1?'s':''} tâche${rows.length-TMAX>1?'s':''} ›</button>`:'');}
+ h+=`</div>${up?`<div class="m" style="margin-top:6px">${up} tâche${up>1?'s':''} à venir</div>`:''}${autoOffList()}</div>`;
  h+=`<div class="c"><div class="hd"><h2>Objectifs</h2><div style="display:flex;gap:8px">${gs.length<4?'<button class="pill" data-gadd1>+ Ajouter</button>':''}${gs.length?'<button class="lk" data-goals>Modifier</button>':''}</div></div>`;
  if(!gs.length)h+=emp('flag',`Ajoute jusqu'à 4 objectifs pour suivre ta progression.`);
  h+=`<div class="gg">`;gs.forEach((g,gi)=>{const v=gval(g),p=g.target>0?Math.min(100,v/g.target*100):0,u=GT[g.type]?GT[g.type][1]:'';const ech=g.per==='ech'&&g.due&&g.type!=='ligne',tot=ech?Math.max(1,days(g.start||TODAY,g.due)):1,rest=ech?days(TODAY,g.due):0,tp=ech?Math.min(100,Math.max(0,(tot-rest)/tot*100)):0;
- h+=`<div class="gi" data-gview="${gi}" role="button" style="cursor:pointer"><div class="gl">${esc(g.label||(GT[g.type]?GT[g.type][0]:'')+' '+(g.type==='ligne'?'':ech?'d\'ici le '+dFR(g.due):PL[g.per]||''))}</div><div class="gv${p>=100?' pos':''}">${u?eur0(v):v} <span>/ ${u?eur0(g.target):esc(g.target)}${p>=100?' ✓':''}</span>${ech?`<em class="gr">${rest>0?rest+' j':rest===0?'J-0':'Fini'}</em>`:''}</div><div class="bar${p>=100?' ok':''}"><i style="width:${p}%"></i></div>${ech?`<div class="bar tm"><i style="width:${tp}%"></i></div>`:''}</div>`});
+ h+=`<div class="gi" data-gview="${gi}" role="button" style="cursor:pointer"><div class="gl"><span>${esc(g.label||(GT[g.type]?GT[g.type][0]:'')+' '+(g.type==='ligne'?'':ech?'d\'ici le '+dFR(g.due):PL[g.per]||''))}</span>${ech?`<em class="gr">${rest>0?rest+' j':rest===0?'J-0':'Fini'}</em>`:''}</div><div class="gv${p>=100?' pos':''}">${u?eur0(v):v} <span>/ ${u?(g.target>=10000?String(Math.round(g.target/100)/10).replace('.',',')+' k€':eur0(g.target)):esc(g.target)}${p>=100?' ✓':''}</span></div><div class="bar${p>=100?' ok':''}"><i style="width:${p}%"></i></div>${ech?`<div class="bar tm"><i style="width:${tp}%"></i></div>`:''}</div>`});
  h+=`</div></div>`;
  h+=`</div>`;
  return h}
@@ -729,6 +741,7 @@ function obFinish(){lsS('seen',APPV);S.cfg={...S.cfg,done:true,name:OB.name||S.c
 /* ---------- Événements ---------- */
 document.addEventListener('click',async e=>{
  const b=e.target.closest('button,[data-edit],[data-tedit],[data-aedit],[data-gostock],[data-tab],[data-gview],#lb,#ov');if(!b)return;const d=b.dataset;
+ if('tmore' in d){showAllT=true;render();return}
  if(d.gview!==undefined){openSheet(goalView(+d.gview));return}
  if(b.id==='lb'){$('#lb').style.display='none';return}
  if(b.id==='ov'){closeSheet();return}
