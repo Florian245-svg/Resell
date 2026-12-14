@@ -288,10 +288,11 @@ const $=s=>document.querySelector(s);
 /* Hauteur réelle de l'écran (corrige un bug d'iPhone en mode app installée) */
 function fixH(){const a=document.getElementById('app');if(!a)return;let h=window.innerHeight;const portrait=window.innerWidth<window.innerHeight;if(navigator.standalone&&portrait&&screen.height>h)h=screen.height;a.style.height=h+'px'}
 fixH();['resize','orientationchange','pageshow','focus'].forEach(n=>window.addEventListener(n,()=>{fixH();setTimeout(fixH,300)}));document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fixH,100)});
-const APPV='1.32';
+const APPV='1.33';
 /* Nouveautés montrées une fois à l'ouverture après une mise à jour.
    À chaque mise à jour : ajouter une entrée en haut (seulement les ajouts et améliorations, jamais les suppressions). */
 const NEWS=[
+ {v:'1.33',l:['Plafond d\'annonces atteint : la fenêtre t\'indique la date de ta prochaine annonce et explique comment fonctionnent tes annonces sur 30 jours.']},
  {v:'1.32',l:['Annonce : une case « Défaut » sous l\'état pour signaler un petit trou ou une tache, repris dans la description.','L\'annonce créée est enregistrée toute seule dans l\'article du stock choisi.','Limite d\'annonces sur 30 jours glissants : chaque annonce redevient disponible 30 jours après. Une fenêtre te prévient si tu as atteint ta limite.']},
  {v:'1.31',l:['Correction : le bouton « Ajouter une photo » marche à nouveau (Annonce et fiche article).']},
  {v:'1.30',l:['Réglages réorganisés : boutique, code d\'accès, notifications, rappels, puis ce que tu vends.']},
@@ -704,7 +705,7 @@ async function adGen(){if(ADBUSY)return;if(!ADIMG){toast('Ajoute d\'abord une ph
  catch(e){ADBUSY=false;render();
   if(e.need==='code'){accS(null);ACCNEXT=true;openSheet(codeForm(e.message==='Entre ton code d\'accès.'?'':e.message+' Entre un autre code.'));return}
   if(e.need==='admin'){accS(null);ACCNEXT=true;openSheet(codeForm(e.message));return}
-  if(e.limit){accS({...a,u:e.used,l:e.lim});render();const nx=e.next?new Date(e.next).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}):'';popUp('⏳','Limite atteinte',`Tu as utilisé ${e.lim>1?`tes ${e.lim} annonces`:'ton annonce'} des 30 derniers jours.${nx?` Ta prochaine annonce sera disponible le <b>${esc(nx)}</b>.`:''}`);return}
+  if(e.limit){accS({...a,u:e.used,l:e.lim});render();const nx=e.next?new Date(e.next).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}):'';popUp('⏳',`Plafond atteint : ${e.used}/${e.lim}`,`${nx?`Attends le <b>${esc(nx)}</b> pour créer une nouvelle annonce.<br><br>`:''}Tu as ${e.lim} annonce${e.lim>1?'s':''} sur 30 jours : chaque annonce utilisée redevient disponible 30 jours plus tard.`);return}
   toast(e.message,'err')}}
 function popUp(ic,t,h){const w=document.createElement('div');w.className='popw';w.innerHTML=`<div class="pop" role="dialog" aria-modal="true"><div class="lk1">${ic}</div><h2>${esc(t)}</h2><div class="m">${h}</div><button class="btn w" style="margin-top:16px" data-popok>OK</button></div>`;w.addEventListener('click',ev=>{if(ev.target===w||ev.target.closest('[data-popok]'))w.remove()});document.body.appendChild(w)}
 async function accOk(){const v=($('#accc')||{}).value||'';if(!v.trim()){bad('#accc','Entre ton code');return}
