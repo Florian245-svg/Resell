@@ -104,6 +104,7 @@ button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .lock .lk1{width:64px;height:64px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;font-size:30px;background:var(--acs);border:1px solid rgba(9,177,186,.35)}.lkf{display:grid;gap:8px;margin-top:14px;text-align:left}.lkf>div{padding:11px 13px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--ln)}.lkf b{display:block;font-size:15px;margin-bottom:2px}.lkf span{display:block;font-size:13.5px;color:var(--mu);line-height:1.4}
 @media (max-height:720px){.lockw{padding-top:4px}.lock{padding:16px 16px 16px}.lock .lk1{width:44px;height:44px;font-size:22px;margin-bottom:6px}.lock h2{font-size:20px;margin-bottom:6px}.lock .m{font-size:14px;line-height:1.35}.lkf{gap:6px;margin-top:10px}.lkf>div{padding:8px 11px}.lkf span{font-size:13px;line-height:1.3}.lock .f{margin-top:8px}.lock .btn{margin-top:10px!important}}
 .lock h2{font-size:24px;margin:0 0 8px}.lock .m{font-size:15px;line-height:1.45}.lock input{text-align:center;letter-spacing:1px;font-weight:700}
+.popw{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:24px;animation:fd .2s both}.pop{width:100%;max-width:340px;background:var(--cd);border:1px solid rgba(9,177,186,.35);border-radius:24px;padding:24px 20px 20px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6);animation:vin .3s var(--ease) both}.pop .lk1{width:58px;height:58px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;font-size:28px;background:var(--acs)}.pop h2{font-size:22px;margin:0 0 8px}.pop .m{font-size:15px;line-height:1.45}.pop .m b{color:var(--tx)}
 .spn{display:inline-block;width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:rot .8s linear infinite}@keyframes rot{to{transform:rotate(360deg)}}
 .arow{padding:12px 0;border-top:1px solid var(--ln)}.arow:first-of-type{border-top:0}.arow .top2{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.arow code{font:700 15px ui-monospace,Menlo,monospace;letter-spacing:.5px;color:var(--ac)}.arow .bk{margin-top:8px;gap:6px}.arow .bk .pill{flex:none}.arow input{width:58px;min-height:34px;padding:4px 6px;margin:0 4px;text-align:center;background:var(--cd2);color:var(--tx);border:1px solid var(--bd);border-radius:10px;font:700 15px Barlow,sans-serif;-moz-appearance:textfield;appearance:textfield}.arow input::-webkit-inner-spin-button{-webkit-appearance:none}
 #toast{position:fixed;left:50%;max-width:calc(100% - 32px);overflow:hidden;text-overflow:ellipsis;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--cd3);color:var(--tx);border:1px solid rgba(255,255,255,.08);padding:11px 18px;border-radius:99px;font-weight:600;z-index:70;display:none;white-space:nowrap;box-shadow:0 12px 30px -8px rgba(0,0,0,.8);animation:tin .28s var(--ease)}
@@ -287,10 +288,11 @@ const $=s=>document.querySelector(s);
 /* Hauteur réelle de l'écran (corrige un bug d'iPhone en mode app installée) */
 function fixH(){const a=document.getElementById('app');if(!a)return;let h=window.innerHeight;const portrait=window.innerWidth<window.innerHeight;if(navigator.standalone&&portrait&&screen.height>h)h=screen.height;a.style.height=h+'px'}
 fixH();['resize','orientationchange','pageshow','focus'].forEach(n=>window.addEventListener(n,()=>{fixH();setTimeout(fixH,300)}));document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fixH,100)});
-const APPV='1.31';
+const APPV='1.32';
 /* Nouveautés montrées une fois à l'ouverture après une mise à jour.
    À chaque mise à jour : ajouter une entrée en haut (seulement les ajouts et améliorations, jamais les suppressions). */
 const NEWS=[
+ {v:'1.32',l:['Annonce : une case « Défaut » sous l\'état pour signaler un petit trou ou une tache, repris dans la description.','L\'annonce créée est enregistrée toute seule dans l\'article du stock choisi.','Limite d\'annonces sur 30 jours glissants : chaque annonce redevient disponible 30 jours après. Une fenêtre te prévient si tu as atteint ta limite.']},
  {v:'1.31',l:['Correction : le bouton « Ajouter une photo » marche à nouveau (Annonce et fiche article).']},
  {v:'1.30',l:['Réglages réorganisés : boutique, code d\'accès, notifications, rappels, puis ce que tu vends.']},
  {v:'1.28',l:['Le Coach est maintenant réservé aux membres : entre ton code d\'accès pour le débloquer.','Annonce plus simple : les détails se déplient seulement si tu veux corriger quelque chose.','Réglages : ton code d\'accès est tout en haut.']},
@@ -619,9 +621,6 @@ function dealOut(){const p=+String(CD.p).replace(',','.')||0,r=estimate(CD.b,CD.
  h+='<div class="m src">Source : '+esc(r.src)+(r.lvl==3?' : estimation approximative':'')+(CD.et&&ETF[CD.et]!==1&&r.lvl!=2?', ajustée selon l\'état':'')+'.</div></div>';
  if(p)h+='<button class="btn w" style="margin-top:10px" data-cadd>Je l\'achète : ajouter au stock</button>';
  return h}
-function priceOut(){if(+AD.pa>0)return'<div class="c"><div class="hd" style="margin:0"><h2>Prix conseillé</h2><span class="est">Estimation</span></div><div style="margin-top:8px"><div class="kv"><span>Prix d\'affichage</span><b>'+eur0(+AD.pa)+'</b></div><div class="kv"><span>Ne descends pas sous</span><b>'+eur0(+AD.pm||+AD.pa)+'</b></div></div><div class="m src">D\'après la photo, la marque, l\'état et les prix actuels sur Vinted. L\'affichage laisse de la marge pour les offres.</div></div>';
- const r=estimate(AD.b,AD.a,AD.et);if(!r||(!AD.b&&!AD.a))return'';const aff=Math.ceil(r.v*1.15),pl=Math.max(1,Math.floor(r.v*.85));
- return'<div class="c"><div class="hd" style="margin:0"><h2>Prix conseillé</h2><span class="est">Estimation</span></div><div style="margin-top:8px"><div class="kv"><span>Prix d\'affichage</span><b>'+eur0(aff)+'</b></div><div class="kv"><span>Ne descends pas sous</span><b>'+eur0(pl)+'</b></div></div><div class="m src">Source : '+esc(r.src)+(r.lvl==3?' : approximatif':'')+'. L\'affichage laisse de la marge pour les offres.</div></div>'}
 function vCoach(){const h0=vCoach0();if(accG()){if(!ACCCHK){ACCCHK=true;accRefresh().then(()=>{if(!accG()&&tab==='ad')render()})}return h0}
  return`<div class="lockw"><div class="lockbg" inert aria-hidden="true">${h0}</div><div class="lock"><div class="lk1">🔒</div><h2>Réservé aux membres</h2><div class="m">Le Coach, c'est ton assistant de revente : il t'aide à acheter au bon prix et à mettre tes articles en vente en quelques secondes.</div>
  <div class="lkf"><div><b>🔍 Bonne affaire ?</b><span>Avant d'acheter, regarde en 2 secondes si l'article vaut le coup et à combien le revendre.</span></div><div><b>✨ Annonce en 10 secondes</b><span>Une photo, et ton titre, ta description, tes mots-clés et ton prix sont prêts.</span></div></div>
@@ -639,7 +638,7 @@ function vCoach0(){const seg='<h1>Coach</h1><div class="seg" style="margin-top:1
 
 /* ---------- Annonce ---------- */
 const AD0=()=>({id:null,a:'',b:'',g:'',t:'',co:'',et:'',ma:'',me:'',de:'',mo:'',sty:'',kw:'',la:'',lo:'',pa:'',pm:''});
-let AD=AD0(),ADIMG=null,ADBUSY=false,ADDET=false;
+let AD=AD0(),ADIMG=null,ADBUSY=false;
 const COLS=['Noir','Blanc','Gris','Gris chiné','Beige','Crème','Marron','Camel','Bleu marine','Bleu','Bleu clair','Vert','Kaki','Rouge','Bordeaux','Rose','Violet','Jaune','Orange','Multicolore'];
 const dims=v=>{const la=String(v.la||'').trim(),lo=String(v.lo||'').trim();return[la&&'largeur '+la+' cm',lo&&'longueur '+lo+' cm'].filter(Boolean).join(', ')};
 const cap=w=>w?w.charAt(0).toUpperCase()+w.slice(1):w,low=w=>w?w.charAt(0).toLowerCase()+w.slice(1):w;
@@ -662,17 +661,11 @@ function vAd(){const st=items().filter(x=>!SOLD(x.s)),x=AD,T=fill(tplT(),x),Dd=f
  <label class="f" style="margin-top:0">Article du stock (facultatif)<select data-adsel><option value="">Aucun</option>${st.map(i=>`<option value="${esc(i.id)}"${AD.id===i.id?' selected':''}>${esc(i.n)}</option>`).join('')}</select></label>
  <div class="adph">${ADIMG?`<div class="th" style="background-image:url('${esc(ADIMG.url)}')"></div>`:`<div class="th">${SWE}</div>`}<div><label class="btn g" style="cursor:pointer">📷 ${ADIMG?'Changer la photo':'Ajouter une photo'}<input id="adph" type="file" accept="image/*" hidden></label><div class="m" style="margin-top:6px">L'article en entier, bien visible.</div></div></div>
  <div class="two">${inp('b','Marque','-','dlb')}<label class="f">État<select data-ad="et"><option value=""${x.et?'':' selected'}>-</option>${ETATS.map(e=>`<option${x.et===e?' selected':''}>${e}</option>`).join('')}</select></label></div>
+ <label class="f">Défaut (facultatif)<input data-ad="de" value="${esc(x.de)}" placeholder="ex. petit trou sur la manche" autocomplete="off"></label>
  <div class="two"><label class="f">Couleur<select data-ad="co"><option value=""${x.co?'':' selected'}>-</option>${cols.map(e=>`<option${x.co===e?' selected':''}>${esc(e)}</option>`).join('')}</select></label>${inp('t','Taille','-','dlt')}</div>
  <div class="two">${inp('la','Largeur (cm)','-','',1)}${inp('lo','Longueur (cm)','-','',1)}</div>
- <button class="lk" style="margin-top:12px" data-addet>${ADDET?'− Masquer les détails':'+ Modifier les détails'}</button>
- ${ADDET?`<div class="m" style="margin-top:6px">Remplis tout seuls par « Créer l'annonce ». Corrige si besoin.</div>
- ${inp('a','Article','-','dlc')}<div class="two"><label class="f">Genre<select data-ad="g">${['','Homme','Femme','Unisexe'].map(e=>`<option value="${e}"${(x.g||'')===e?' selected':''}>${e||'-'}</option>`).join('')}</select></label>${inp('sty','Style','-')}</div>
- ${inp('mo','Modèle, détails','-')}
- <label class="f">Précision sur l'état<input data-ad="de" value="${esc(x.de)}" placeholder="-" autocomplete="off"></label>
- <div class="two">${inp('ma','Matière','-')}${inp('me','Mesures','-')}</div>
- ${inp('kw','Mots clés en plus','-')}`:''}
- <button class="btn w" style="margin-top:14px" data-adgen${ADBUSY?' disabled':''}>${ADBUSY?'<span class="spn"></span> Création en cours…':+x.pa>0?'↻ Refaire l\'annonce':'✨ Créer l\'annonce'}</button>${accLine()}</div>
- <div id="adP">${priceOut()}</div><div class="c" id="adOut"><div class="hd" style="margin:0"><h2>Titre</h2><button class="pill" data-copy="t">Copier le titre</button></div><div class="out" id="adT">${esc(T)}</div>
+ <button class="btn w" style="margin-top:14px" data-adgen${ADBUSY?' disabled':''}>${ADBUSY?'<span class="spn"></span> Création en cours…':x.gen?'↻ Refaire l\'annonce':'✨ Créer l\'annonce'}</button>${accLine()}</div>
+ <div class="c" id="adOut"><div class="hd" style="margin:0"><h2>Titre</h2><button class="pill" data-copy="t">Copier le titre</button></div><div class="out" id="adT">${esc(T)}</div>
  <div class="hd" style="margin:14px 0 0"><h2>Description</h2><button class="pill" data-copy="d">Copier la description</button></div><div class="out" id="adD">${esc(Dd)}</div>
  ${AD.id?`<button class="btn w" style="margin-top:14px" data-adsave>Enregistrer dans l'article</button>`:''}
  <div style="display:flex;gap:8px;margin-top:10px"><button class="btn g" style="flex:1" data-adnew>Nouvelle annonce</button></div></div>
@@ -682,7 +675,7 @@ function vAd(){const st=items().filter(x=>!SOLD(x.s)),x=AD,T=fill(tplT(),x),Dd=f
 /* ---------- Créer l'annonce (serveur) et codes d'accès ---------- */
 const accG=()=>{try{return JSON.parse(lsG('acc')||'null')}catch(e){return null}},accS=v=>{try{v?localStorage.setItem(KEY+'acc',JSON.stringify(v)):localStorage.removeItem(KEY+'acc')}catch(e){}};
 let ACCNEXT=false,ADM=null,ADMDEL=null;
-function accLine(){const a=accG();if(!a)return'';if(a.t)return`<div class="m" style="text-align:center;margin-top:8px">${a.u||0} annonce${(a.u||0)>1?'s':''} ce mois-ci · sans limite</div>`;return a.l?`<div class="m" style="text-align:center;margin-top:8px">${a.u||0}/${a.l} annonces ce mois-ci</div>`:''}
+function accLine(){const a=accG();if(!a)return'';if(a.t)return`<div class="m" style="text-align:center;margin-top:8px">${a.u||0} annonce${(a.u||0)>1?'s':''} sur 30 jours · sans limite</div>`;return a.l?`<div class="m" style="text-align:center;margin-top:8px">${a.u||0}/${a.l} annonces sur 30 jours</div>`:''}
 async function acall(path,body){let r;try{r=await fetch(PUSH+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device:devId(),...body})})}catch(e){throw new Error('Pas de connexion internet.')}
  let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw Object.assign(new Error(j.error||'Erreur, réessaie.'),j);return j}
 function codeForm(msg){return`<div class="hd"><h2>Code d'accès</h2><button class="lk" data-close>Fermer</button></div>
@@ -690,8 +683,8 @@ function codeForm(msg){return`<div class="hd"><h2>Code d'accès</h2><button clas
  <label class="f">Code<input id="accc" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="RSL-……"></label>
  <button class="btn w" style="margin-top:14px" data-accok>Valider</button>`}
 function accCard(){const a=accG();let h='<div class="c" style="background:var(--bg);margin-top:14px" id="acccard"><h2>Code d\'accès</h2>';
- if(a&&a.t)h+=`<div class="m" style="margin-top:6px">Mode administrateur : « Créer l'annonce » sans limite${a.u!=null?` (${a.u} ce mois-ci)`:''}. Crée et gère les codes de tes proches.</div><button class="btn w" style="margin-top:10px" data-adm>Gérer les codes d'accès</button>`;
- else if(a&&a.c)h+=`<div class="m" style="margin-top:6px">Code actif${a.n?' ('+esc(a.n)+')':''} : ${a.u||0}/${a.l||0} annonces ce mois-ci.</div><button class="lk" style="margin-top:6px" data-acc>Changer de code</button>`;
+ if(a&&a.t)h+=`<div class="m" style="margin-top:6px">Mode administrateur : « Créer l'annonce » sans limite${a.u!=null?` (${a.u} sur 30 jours)`:''}. Crée et gère les codes de tes proches.</div><button class="btn w" style="margin-top:10px" data-adm>Gérer les codes d'accès</button>`;
+ else if(a&&a.c)h+=`<div class="m" style="margin-top:6px">Code actif${a.n?' ('+esc(a.n)+')':''} : ${a.u||0}/${a.l||0} annonces sur 30 jours.</div><button class="lk" style="margin-top:6px" data-acc>Changer de code</button>`;
  else h+=`<div class="m" style="margin-top:6px">Un code débloque le Coach : « Bonne affaire ? » et la création d'annonces.</div><button class="btn g" style="margin-top:10px;width:100%" data-acc>Entrer un code</button>`;
  return h+'</div>'}
 async function accRefresh(){const a=accG();if(!a)return;try{const r=await acall('/ad/status',{token:a.t});
@@ -704,14 +697,16 @@ async function adGen(){if(ADBUSY)return;if(!ADIMG){toast('Ajoute d\'abord une ph
  try{let url=ADIMG.url;if(!url.startsWith('data:image/jpeg')){const im=new Image();await new Promise((ok,ko)=>{im.onload=ok;im.onerror=ko;im.src=url});const c=document.createElement('canvas'),k=Math.min(1,1024/Math.max(im.naturalWidth,im.naturalHeight));c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);url=c.toDataURL('image/jpeg',.8)}
   const info={};['b','et','co','t','la','lo','de'].forEach(k=>{if(String(AD[k]||'').trim())info[k]=String(AD[k]).trim()});
   const r=await acall('/ad/gen',{token:a.t,image:url.split(',')[1],media:'image/jpeg',info});
-  AD.a=r.article||AD.a;AD.g=r.genre||AD.g;AD.mo=r.modele||'';AD.sty=r.style||'';AD.ma=r.matiere||AD.ma;if(!AD.co)AD.co=r.couleur||'';AD.kw=(r.mots_cles||[]).join(', ');AD.pa=r.prix||'';AD.pm=r.prix_min||'';
+  AD.a=r.article||AD.a;AD.g=r.genre||AD.g;AD.mo=r.modele||'';AD.sty=r.style||'';AD.ma=r.matiere||AD.ma;if(!AD.co)AD.co=r.couleur||'';AD.kw=(r.mots_cles||[]).join(', ');AD.gen=1;delete AD.pa;delete AD.pm;
+  if(AD.id&&S.items[AD.id])adSave(true);
   if(a.t)accS({t:a.t,u:r.used});else accS({...a,u:r.used,l:r.lim});
-  ADBUSY=false;render();const o=$('#adP');if(o)o.scrollIntoView({behavior:'smooth',block:'start'});toast('Annonce prête','ok')}
+  ADBUSY=false;render();const o=$('#adOut');if(o)o.scrollIntoView({behavior:'smooth',block:'start'});toast('Annonce prête','ok')}
  catch(e){ADBUSY=false;render();
   if(e.need==='code'){accS(null);ACCNEXT=true;openSheet(codeForm(e.message==='Entre ton code d\'accès.'?'':e.message+' Entre un autre code.'));return}
   if(e.need==='admin'){accS(null);ACCNEXT=true;openSheet(codeForm(e.message));return}
-  if(e.lim){accS({...a,u:e.used,l:e.lim});render()}
+  if(e.limit){accS({...a,u:e.used,l:e.lim});render();const nx=e.next?new Date(e.next).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}):'';popUp('⏳','Limite atteinte',`Tu as utilisé ${e.lim>1?`tes ${e.lim} annonces`:'ton annonce'} des 30 derniers jours.${nx?` Ta prochaine annonce sera disponible le <b>${esc(nx)}</b>.`:''}`);return}
   toast(e.message,'err')}}
+function popUp(ic,t,h){const w=document.createElement('div');w.className='popw';w.innerHTML=`<div class="pop" role="dialog" aria-modal="true"><div class="lk1">${ic}</div><h2>${esc(t)}</h2><div class="m">${h}</div><button class="btn w" style="margin-top:16px" data-popok>OK</button></div>`;w.addEventListener('click',ev=>{if(ev.target===w||ev.target.closest('[data-popok]'))w.remove()});document.body.appendChild(w)}
 async function accOk(){const v=($('#accc')||{}).value||'';if(!v.trim()){bad('#accc','Entre ton code');return}
  const b=$('[data-accok]');if(b){b.disabled=true;b.innerHTML='<span class="spn"></span> Vérification…'}
  try{const r=await acall('/ad/login',{code:v.trim()});
@@ -720,19 +715,20 @@ async function accOk(){const v=($('#accc')||{}).value||'';if(!v.trim()){bad('#ac
  catch(e){if(b){b.disabled=false;b.textContent='Valider'}bad('#accc',e.message)}}
 function admForm(){const L=ADM||{codes:[],me:{}},a=accG()||{};
  const rows=L.codes.map(c=>`<div class="arow"><div class="top2"><b>${esc(c.name)}</b><code>${esc(c.code)}</code></div>
-  <div class="m" style="margin-top:3px">${c.used}/${c.lim} ce mois-ci · ${c.total} au total · ${!c.active?'<span style="color:var(--dn)">Coupé</span>':c.linked?'Lié à un téléphone':'Pas encore utilisé'}</div>
+  <div class="m" style="margin-top:3px">${c.used}/${c.lim} sur 30 jours · ${c.total} au total · ${!c.active?'<span style="color:var(--dn)">Coupé</span>':c.linked?'Lié à un téléphone':'Pas encore utilisé'}</div>
   <div class="bk"><button class="pill" data-ams="${esc(c.code)}">Partager</button><label class="m" style="display:flex;align-items:center">Limite<input type="number" min="1" inputmode="numeric" value="${c.lim}" data-amlim="${esc(c.code)}"></label>
   ${c.linked?`<button class="pill" data-amr="${esc(c.code)}">Nouveau téléphone</button>`:''}<button class="pill" data-amt="${esc(c.code)}">${c.active?'Couper':'Réactiver'}</button><button class="pill" style="color:var(--dn);background:rgba(239,138,138,.12)" data-amd="${esc(c.code)}">${ADMDEL===c.code?'Confirmer':'Supprimer'}</button></div></div>`).join('');
  return`<div class="hd"><h2>Codes d'accès</h2><button class="lk" data-close>Fermer</button></div>
- <div class="m">Toi : ${L.me.used||0} annonces ce mois-ci, sans limite. Chaque code ne marche que sur un seul téléphone.</div>
- <div class="c" style="background:var(--bg);margin-top:12px"><h2>Nouveau code</h2><div class="two"><label class="f">Prénom<input id="amn" placeholder="Lucas" autocomplete="off"></label><label class="f">Annonces par mois<input id="aml" type="number" min="1" inputmode="numeric" value="30"></label></div>
+ <div class="m">Toi : ${L.me.used||0} annonces sur 30 jours, sans limite. Chaque code ne marche que sur un seul téléphone.</div>
+ <div class="c" style="background:var(--bg);margin-top:12px"><h2>Nouveau code</h2><div class="two"><label class="f">Prénom<input id="amn" placeholder="Lucas" autocomplete="off"></label><label class="f">Annonces / 30 jours<input id="aml" type="number" min="1" inputmode="numeric" value="30"></label></div>
  <button class="btn w" style="margin-top:12px" data-amc>Créer le code</button></div>
  <div class="c" style="background:var(--bg);margin-top:12px"><h2>Codes (${L.codes.length})</h2>${rows||'<div class="m" style="margin-top:6px">Aucun code pour l\'instant.</div>'}</div>`}
 async function admDo(body,okMsg){try{const r=await acall('/ad/admin',{token:(accG()||{}).t,...body});if(r.list)ADM=r.list;else if(r.codes)ADM=r;openSheet(admForm());if(okMsg)toast(okMsg,'ok');return r}
  catch(e){if(e.need==='admin'){accS(null);closeSheet();ACCNEXT=false;setTimeout(()=>openSheet(codeForm(e.message)),350);return}toast(e.message,'err')}}
 async function admShare(code){const c=(ADM&&ADM.codes.find(x=>x.code===code))||{};const t=`Ton code d'accès Resell : ${code}\n\n1. Ouvre Resell : https://florian245-svg.github.io/Resell/\n2. Va dans Coach › Annonce\n3. Appuie sur « Créer l'annonce » et entre ce code.\n\nIl ne marche que sur un seul téléphone${c.lim?`, ${c.lim} annonces par mois`:''}.`;
  if(navigator.share){try{await navigator.share({text:t});return}catch(e){if(e&&e.name==='AbortError')return}}copyTxt(t)}
-function adRefresh(){const T=$('#adT'),Dd=$('#adD'),P=$('#adP');if(P)P.innerHTML=priceOut();if(T)T.textContent=fill(tplT(),AD);if(Dd)Dd.textContent=fill(tplD(),AD)}
+function adSave(){const x=S.items[AD.id];if(!x)return;const ad={};for(const k in AD)if(k!=='id'&&k!=='pa'&&k!=='pm'&&AD[k])ad[k]=AD[k];put('items',AD.id,{...x,ad,b:x.b||AD.b||undefined})}
+function adRefresh(){const T=$('#adT'),Dd=$('#adD');if(T)T.textContent=fill(tplT(),AD);if(Dd)Dd.textContent=fill(tplD(),AD)}
 async function copyTxt(t){try{await navigator.clipboard.writeText(t);toast('Copié','ok')}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Copié','ok')}catch(x){toast('Copie impossible','err')}a.remove()}}
 
 /* ---------- Rendu ---------- */
@@ -894,7 +890,6 @@ document.addEventListener('click',async e=>{
  if('cadd' in d){const nm=[CD.c,CD.b].filter(Boolean).join(' ');editItem(null,{n:nm,c:CD.c||undefined,b:CD.b||undefined,a:+String(CD.p).replace(',','.')||null,p:Math.ceil((estimate(CD.b,CD.c,CD.et)||{v:0}).v*1.15)||null});return}
  if('adnew' in d){AD=AD0();ADIMG=null;render();return}
  if('adgen' in d){adGen();return}
- if('addet' in d){ADDET=!ADDET;render();return}
  if('acc' in d){ACCNEXT=false;openSheet(codeForm());return}
  if('accok' in d){accOk();return}
  if('adm' in d){ADMDEL=null;openSheet(admForm());admDo({op:'list'});return}
@@ -903,7 +898,7 @@ document.addEventListener('click',async e=>{
  if(d.amr){admDo({op:'reset',code:d.amr},'Le code pourra être utilisé sur un nouveau téléphone');return}
  if(d.amt){const c=ADM&&ADM.codes.find(x=>x.code===d.amt);admDo({op:'set',code:d.amt,active:!(c&&c.active)},c&&c.active?'Code coupé':'Code réactivé');return}
  if(d.amd){if(ADMDEL!==d.amd){ADMDEL=d.amd;openSheet(admForm());return}ADMDEL=null;admDo({op:'delete',code:d.amd},'Code supprimé');return}
- if('adsave' in d){const x=S.items[AD.id];if(!x)return;const ad={};for(const k in AD)if(k!=='id'&&AD[k])ad[k]=AD[k];put('items',AD.id,{...x,ad,b:x.b||AD.b||undefined});toast('Enregistré dans l\'article');return}
+ if('adsave' in d){adSave();toast('Enregistré dans l\'article');return}
  if(d.settings!==undefined){delArm=false;openSheet(settingsForm(d.settings));accRefresh();return}
  if(d.sell){const k=d.sell,s=S.cfg.sells||[];S.cfg.sells=s.includes(k)?s.filter(x=>x!==k):s.concat(k);const sn=$('#sn').value;openSheet(settingsForm());$('#sn').value=sn;return}
  if('ssave' in d){S.cfg.name=$('#sn').value.trim()||'Ma boutique';save();closeSheet();render();toast('Réglages enregistrés','ok');return}
