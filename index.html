@@ -287,10 +287,11 @@ const $=s=>document.querySelector(s);
 /* Hauteur réelle de l'écran (corrige un bug d'iPhone en mode app installée) */
 function fixH(){const a=document.getElementById('app');if(!a)return;let h=window.innerHeight;const portrait=window.innerWidth<window.innerHeight;if(navigator.standalone&&portrait&&screen.height>h)h=screen.height;a.style.height=h+'px'}
 fixH();['resize','orientationchange','pageshow','focus'].forEach(n=>window.addEventListener(n,()=>{fixH();setTimeout(fixH,300)}));document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fixH,100)});
-const APPV='1.30';
+const APPV='1.31';
 /* Nouveautés montrées une fois à l'ouverture après une mise à jour.
    À chaque mise à jour : ajouter une entrée en haut (seulement les ajouts et améliorations, jamais les suppressions). */
 const NEWS=[
+ {v:'1.31',l:['Correction : le bouton « Ajouter une photo » marche à nouveau (Annonce et fiche article).']},
  {v:'1.30',l:['Réglages réorganisés : boutique, code d\'accès, notifications, rappels, puis ce que tu vends.']},
  {v:'1.28',l:['Le Coach est maintenant réservé aux membres : entre ton code d\'accès pour le débloquer.','Annonce plus simple : les détails se déplient seulement si tu veux corriger quelque chose.','Réglages : ton code d\'accès est tout en haut.']},
  {v:'1.27',l:['Coach › Annonce : prends une photo, choisis marque, état, couleur et taille, puis appuie sur « Créer l\'annonce » : titre, description, mots clés et prix conseillé sont prêts en quelques secondes.','Si l\'article vient de ton stock, sa photo est reprise toute seule.','Accès avec un code personnel (Réglages › Code d\'accès).']},
@@ -749,7 +750,7 @@ function render(){
 let SEEN=null;
 document.getElementById('v').addEventListener('animationend',e=>{if(e.target.id==='v')e.target.classList.remove('vin')});
 /* Anti double appui : un 2e appui sur le même bouton d'action en moins de 0,4 s est ignoré */
-let lastB=null,lastT=0;document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.btn,.pill,.ck');if(!b)return;const n=performance.now(),k=JSON.stringify(b.dataset)+'|'+b.className.replace(/ ?(on|pop)\b/g,'')+'|'+b.textContent.trim();if(k===lastB&&n-lastT<400){e.stopImmediatePropagation();e.preventDefault();return}lastB=k;lastT=n},true);
+let lastB=null,lastT=0;document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.btn,.pill,.ck');/* un bouton-étiquette (photo) renvoie un clic au champ caché : ne pas le bloquer */if(!b||b.tagName==='LABEL'||e.target.tagName==='INPUT')return;const n=performance.now(),k=JSON.stringify(b.dataset)+'|'+b.className.replace(/ ?(on|pop)\b/g,'')+'|'+b.textContent.trim();if(k===lastB&&n-lastT<400){e.stopImmediatePropagation();e.preventDefault();return}lastB=k;lastT=n},true);
 /* Clavier iPhone : la fenêtre garde le champ visible et s'adapte à la place restante */
 document.addEventListener('focusin',e=>{const f=e.target;if(!f.matches||!f.matches('#sh input,#sh textarea,#sh select'))return;setTimeout(()=>{try{f.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}},300)});
 if(window.visualViewport){const vv=window.visualViewport,fitSh=()=>document.documentElement.style.setProperty('--vvh',Math.round(vv.height)+'px');vv.addEventListener('resize',fitSh);fitSh()}
