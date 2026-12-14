@@ -285,7 +285,7 @@ const $=s=>document.querySelector(s);
 /* Hauteur réelle de l'écran (corrige un bug d'iPhone en mode app installée) */
 function fixH(){const a=document.getElementById('app');if(!a)return;let h=window.innerHeight;const portrait=window.innerWidth<window.innerHeight;if(navigator.standalone&&portrait&&screen.height>h)h=screen.height;a.style.height=h+'px'}
 fixH();['resize','orientationchange','pageshow','focus'].forEach(n=>window.addEventListener(n,()=>{fixH();setTimeout(fixH,300)}));document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fixH,100)});
-const APPV='1.28';
+const APPV='1.29';
 /* Nouveautés montrées une fois à l'ouverture après une mise à jour.
    À chaque mise à jour : ajouter une entrée en haut (seulement les ajouts et améliorations, jamais les suppressions). */
 const NEWS=[
@@ -647,7 +647,7 @@ function fill(tpl,v){const et=(v.et||'').trim(),de=(v.de||'').trim(),st1=cap(((v
  const rep=s=>s.replace(/\{(\w+)\}/g,(m,k)=>k in map?(map[k]||'').trim():m);
  let out=tpl.replace(/\[([^\[\]]*)\]/g,(m,inner)=>{const ks=[...inner.matchAll(/\{(\w+)\}/g)].map(z=>z[1]);return ks.every(k=>(map[k]||'').trim())?rep(inner):''});
  return rep(out).replace(/[ \t]+/g,' ').replace(/\n{3,}/g,'\n\n').trim()}
-const tplT=()=>S.cfg.tplT||TPL_T,tplD=()=>S.cfg.tplD||TPL_D;
+const tplT=()=>TPL_T,tplD=()=>TPL_D;
 function adFrom(id){const x=S.items[id];if(!x)return;const a=x.ad||{};AD={...AD0(),...a,id,a:a.a||x.c||x.n||'',b:a.b||x.b||guessBrand(x.n)};const p=PH[id]&&(PH[id].ph||PH[id].th);if(p&&String(p).startsWith('data:image/'))ADIMG={url:p}}
 function vAd(){const st=items().filter(x=>!SOLD(x.s)),x=AD,T=fill(tplT(),x),Dd=fill(tplD(),x);
  const inp=(k,l,ph,list,im)=>`<label class="f">${l}<input data-ad="${k}" value="${esc(x[k])}" placeholder="${esc(ph)}"${list?` list="${list}"`:''}${im?' inputmode="numeric"':''} autocomplete="off"></label>`;
@@ -669,14 +669,14 @@ function vAd(){const st=items().filter(x=>!SOLD(x.s)),x=AD,T=fill(tplT(),x),Dd=f
  <div id="adP">${priceOut()}</div><div class="c" id="adOut"><div class="hd" style="margin:0"><h2>Titre</h2><button class="pill" data-copy="t">Copier le titre</button></div><div class="out" id="adT">${esc(T)}</div>
  <div class="hd" style="margin:14px 0 0"><h2>Description</h2><button class="pill" data-copy="d">Copier la description</button></div><div class="out" id="adD">${esc(Dd)}</div>
  ${AD.id?`<button class="btn w" style="margin-top:14px" data-adsave>Enregistrer dans l'article</button>`:''}
- <div style="display:flex;gap:8px;margin-top:10px"><button class="btn g" style="flex:1" data-adnew>Nouvelle annonce</button><button class="btn g" style="flex:1" data-settings="tpl">Modifier les modèles</button></div></div>
+ <div style="display:flex;gap:8px;margin-top:10px"><button class="btn g" style="flex:1" data-adnew>Nouvelle annonce</button></div></div>
  <datalist id="dlc">${allCats().map(c=>`<option value="${esc(c)}">`).join('')}</datalist><datalist id="dlb">${allBrands().map(c=>`<option value="${esc(c)}">`).join('')}</datalist><datalist id="dlt">${['XS','S','M','L','XL','XXL','XXXL','34','36','38','40','42','44','46','W28','W30','W31','W32','W33','W34','W36','Taille unique'].map(c=>`<option value="${c}">`).join('')}</datalist>`;
  return h}
 
 /* ---------- Créer l'annonce (serveur) et codes d'accès ---------- */
 const accG=()=>{try{return JSON.parse(lsG('acc')||'null')}catch(e){return null}},accS=v=>{try{v?localStorage.setItem(KEY+'acc',JSON.stringify(v)):localStorage.removeItem(KEY+'acc')}catch(e){}};
 let ACCNEXT=false,ADM=null,ADMDEL=null;
-function accLine(){const a=accG();if(!a||a.t)return'';return a.l?`<div class="m" style="text-align:center;margin-top:8px">${a.u||0}/${a.l} annonces ce mois-ci</div>`:''}
+function accLine(){const a=accG();if(!a)return'';if(a.t)return`<div class="m" style="text-align:center;margin-top:8px">${a.u||0} annonce${(a.u||0)>1?'s':''} ce mois-ci · sans limite</div>`;return a.l?`<div class="m" style="text-align:center;margin-top:8px">${a.u||0}/${a.l} annonces ce mois-ci</div>`:''}
 async function acall(path,body){let r;try{r=await fetch(PUSH+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device:devId(),...body})})}catch(e){throw new Error('Pas de connexion internet.')}
  let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw Object.assign(new Error(j.error||'Erreur, réessaie.'),j);return j}
 function codeForm(msg){return`<div class="hd"><h2>Code d'accès</h2><button class="lk" data-close>Fermer</button></div>
@@ -804,10 +804,6 @@ function settingsForm(focus){return`<div class="hd"><h2>Réglages</h2><button cl
  ${accCard().replace('margin-top:14px','margin-top:4px;margin-bottom:6px')}
  <label class="f">Nom de la boutique<input id="sn" value="${esc(S.cfg.name||'')}" placeholder="Ma boutique"></label>
  <label class="f">Ce que tu vends</label><div class="chips" style="margin-top:6px">${Object.entries(SELLS).map(([k,v])=>`<button class="chip${(S.cfg.sells||[]).includes(k)?' on':''}" data-sell="${k}">${v[0]}</button>`).join('')}</div>
- <div class="c" style="background:var(--bg);margin-top:14px"${focus==='tpl'?' id="tplbox"':''}><h2>Modèles d'annonce</h2><div class="m" style="margin-top:6px">Mots disponibles : {article} {marque} {genre} {taille} {couleur} {modele} {style} {style1} {etat} {etatl} {details} {matiere} {mesures} {mes} {auth} {motscles}. Ce qui est entre [crochets] n'apparaît que si le champ est rempli.</div>
- <label class="f">Titre<textarea id="stt" style="min-height:60px">${esc(tplT())}</textarea></label>
- <label class="f">Description<textarea id="std" style="min-height:200px">${esc(tplD())}</textarea></label>
- <button class="lk" data-tplreset>Remettre les modèles d'origine</button></div>
  <div class="c" style="background:var(--bg);margin-top:14px"><h2>Notifications</h2><div class="m" style="margin-top:6px">${!pushOk()?(navigator.standalone===false||!matchMedia('(display-mode: standalone)').matches?'Ajoute Resell à l\'écran d\'accueil (Partager › Sur l\'écran d\'accueil) puis ouvre-la depuis l\'icône pour activer les notifications.':'Ton téléphone ne gère pas les notifications web (iOS 16.4 minimum).'):lsG('push')==='1'?'Activées : tu reçois une notification à l\'heure de chaque tâche, même app fermée.':'Reçois une notification à l\'heure de tes tâches, même app fermée.'}</div>
  ${pushOk()?(lsG('push')==='1'?`<div style="display:flex;gap:8px;margin-top:10px"><button class="btn g" style="flex:1" data-ptest>Tester</button><button class="btn g" style="flex:1" data-poff>Désactiver</button></div>`:`<button class="btn w" style="margin-top:10px" data-pon>Activer les notifications</button>`):''}</div>
  ${remCard()}
@@ -845,7 +841,7 @@ document.addEventListener('click',async e=>{
  if(d.asave){const k=d.asave,c={},n=$('#an').value.trim();if(n&&n!==AUTO[k][0])c.t=n;if(!$('#aon').checked)c.off=true;if(k==='old'){const j=parseInt($('#aj').value);if(j>0&&j!==30)c.j=j}S.cfg.auto={...(S.cfg.auto||{}),[k]:c};save();closeSheet();render();syncSoon();toast('Tâche enregistrée','ok');return}
  if(d.areset){const a={...(S.cfg.auto||{})};delete a[d.areset];S.cfg.auto=a;save();closeSheet();render();syncSoon();return}
  if('pon' in d&&$('#tpn')){b.disabled=true;try{await pushOn();$('#tpn').className='';$('#tpn').innerHTML='<div class="m">🔔 Notifications activées : tu seras prévenu à l\'heure choisie.</div>';toast('Notifications activées','ok')}catch(x){toast(x.message||'Erreur','err');b.disabled=false}return}
- if('pon' in d||'poff' in d||'ptest' in d){const keep=[$('#sn').value,$('#stt').value,$('#std').value];try{if('pon' in d){b.disabled=true;await pushOn();toast('Notifications activées','ok')}else if('poff' in d){await pushOff();toast('Notifications désactivées')}else{await pcall('/test',{device:devId(),app:'Resell'});toast('Notification envoyée','ok')}}catch(x){toast(x.message||'Erreur','err');b.disabled=false}if(!('ptest' in d)){openSheet(settingsForm());$('#sn').value=keep[0];$('#stt').value=keep[1];$('#std').value=keep[2]}return}
+ if('pon' in d||'poff' in d||'ptest' in d){const keep=[$('#sn').value];try{if('pon' in d){b.disabled=true;await pushOn();toast('Notifications activées','ok')}else if('poff' in d){await pushOff();toast('Notifications désactivées')}else{await pcall('/test',{device:devId(),app:'Resell'});toast('Notification envoyée','ok')}}catch(x){toast(x.message||'Erreur','err');b.disabled=false}if(!('ptest' in d)){openSheet(settingsForm());$('#sn').value=keep[0]}return}
  if(d.ob){obRead();if(d.ob==='done'){obFinish();return}if(d.ob==='skip')OB.treso='';if(OB.i===1&&!OB.name){bad('#obn','Donne un nom à ta boutique');return}OB.i++;rOb();return}
  if(d.obsell){obRead();const k=d.obsell;OB.sells=OB.sells.includes(k)?OB.sells.filter(x=>x!==k):OB.sells.concat(k);rOb();return}
  if(d.obg){obRead();const k=d.obg;if(k in OB.goals)delete OB.goals[k];else OB.goals[k]=k==='bn'||k==='ca'?100:10;rOb();return}
@@ -902,10 +898,9 @@ document.addEventListener('click',async e=>{
  if(d.amt){const c=ADM&&ADM.codes.find(x=>x.code===d.amt);admDo({op:'set',code:d.amt,active:!(c&&c.active)},c&&c.active?'Code coupé':'Code réactivé');return}
  if(d.amd){if(ADMDEL!==d.amd){ADMDEL=d.amd;openSheet(admForm());return}ADMDEL=null;admDo({op:'delete',code:d.amd},'Code supprimé');return}
  if('adsave' in d){const x=S.items[AD.id];if(!x)return;const ad={};for(const k in AD)if(k!=='id'&&AD[k])ad[k]=AD[k];put('items',AD.id,{...x,ad,b:x.b||AD.b||undefined});toast('Enregistré dans l\'article');return}
- if(d.settings!==undefined){delArm=false;openSheet(settingsForm(d.settings));accRefresh();if(d.settings==='tpl'){const t=$('#tplbox');if(t)t.scrollIntoView()}return}
- if(d.sell){const k=d.sell,s=S.cfg.sells||[];S.cfg.sells=s.includes(k)?s.filter(x=>x!==k):s.concat(k);const sn=$('#sn').value,stt=$('#stt').value,std=$('#std').value;openSheet(settingsForm());$('#sn').value=sn;$('#stt').value=stt;$('#std').value=std;return}
- if('tplreset' in d){$('#stt').value=TPL_T;$('#std').value=TPL_D;return}
- if('ssave' in d){S.cfg.name=$('#sn').value.trim()||'Ma boutique';const t=$('#stt').value,dd=$('#std').value;S.cfg.tplT=t.trim()&&t!==TPL_T?t:undefined;S.cfg.tplD=dd.trim()&&dd!==TPL_D?dd:undefined;save();closeSheet();render();toast('Réglages enregistrés','ok');return}
+ if(d.settings!==undefined){delArm=false;openSheet(settingsForm(d.settings));accRefresh();return}
+ if(d.sell){const k=d.sell,s=S.cfg.sells||[];S.cfg.sells=s.includes(k)?s.filter(x=>x!==k):s.concat(k);const sn=$('#sn').value;openSheet(settingsForm());$('#sn').value=sn;return}
+ if('ssave' in d){S.cfg.name=$('#sn').value.trim()||'Ma boutique';save();closeSheet();render();toast('Réglages enregistrés','ok');return}
  if('retuto' in d){closeSheet();OB={i:1,name:S.cfg.name||'',start:S.cfg.start||TODAY,sells:S.cfg.sells||['vet'],treso:'',goals:{bn:100,n:10}};openOb();return}
  if('wipe' in d){if(!delArm){delArm=true;const sn=$('#sn').value;openSheet(settingsForm());$('#sn').value=sn;return}S={items:{},tasks:{},goals:[],treso:null,cfg:{}};await phClear();save();closeSheet();OB={i:0,name:'',start:TODAY,sells:['vet'],treso:'',goals:{bn:100,n:10}};openOb();return}
 });
@@ -923,6 +918,8 @@ document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.rem
  if(e.target.id==='adph'&&e.target.files[0])adPhoto(e.target.files[0]);
  if(e.target.dataset&&e.target.dataset.amlim){const v=+e.target.value;if(v>0)admDo({op:'set',code:e.target.dataset.amlim,lim:v},'Limite enregistrée');return}
  if(e.target.dataset.gk==='type'||e.target.dataset.gk==='per'){readGoals();openSheet(goalsForm())}});
+/* 1.29 : l'admin se reconnecte une fois dans le Coach (pour voir le cadenas). */
+{const a0=accG();if(a0&&a0.t&&!lsG('relock1'))accS(null);lsS('relock1','1')}
 render();phLoad();if(BROKE)setTimeout(()=>toast('Données illisibles : copie de secours gardée. Importe ta sauvegarde.','err'),1500);
 if(!S.cfg.done)openOb();
 syncSoon();
