@@ -99,6 +99,9 @@ button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .ph{display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}
 .ph .th{width:76px;height:76px}
 .adph{display:flex;align-items:center;gap:12px;margin-top:12px}.adph .th{width:92px;height:92px;border-radius:16px}.adph .th svg{width:34px;height:34px}
+.lockw{position:relative;min-height:calc(100vh - 220px)}.lockbg{filter:blur(7px);opacity:.5;pointer-events:none;user-select:none}
+.lock{position:absolute;left:0;right:0;top:56px;margin:0 2px;padding:26px 20px 22px;border-radius:var(--r1);border:1px solid rgba(9,177,186,.35);background:linear-gradient(170deg,rgba(12,30,33,.96),rgba(8,14,16,.97));box-shadow:0 20px 60px rgba(0,0,0,.55);text-align:center;animation:vin .5s var(--ease) both}
+.lock .lk1{width:64px;height:64px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;font-size:30px;background:var(--acs);border:1px solid rgba(9,177,186,.35)}.lock h2{font-size:24px;margin:0 0 8px}.lock .m{font-size:15px;line-height:1.45}.lock input{text-align:center;letter-spacing:1px;font-weight:700}
 .spn{display:inline-block;width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:rot .8s linear infinite}@keyframes rot{to{transform:rotate(360deg)}}
 .arow{padding:12px 0;border-top:1px solid var(--ln)}.arow:first-of-type{border-top:0}.arow .top2{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.arow code{font:700 15px ui-monospace,Menlo,monospace;letter-spacing:.5px;color:var(--ac)}.arow .bk{margin-top:8px;gap:6px}.arow .bk .pill{flex:none}.arow input{width:58px;min-height:34px;padding:4px 6px;margin:0 4px;text-align:center;background:var(--cd2);color:var(--tx);border:1px solid var(--bd);border-radius:10px;font:700 15px Barlow,sans-serif;-moz-appearance:textfield;appearance:textfield}.arow input::-webkit-inner-spin-button{-webkit-appearance:none}
 #toast{position:fixed;left:50%;max-width:calc(100% - 32px);overflow:hidden;text-overflow:ellipsis;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--cd3);color:var(--tx);border:1px solid rgba(255,255,255,.08);padding:11px 18px;border-radius:99px;font-weight:600;z-index:70;display:none;white-space:nowrap;box-shadow:0 12px 30px -8px rgba(0,0,0,.8);animation:tin .28s var(--ease)}
@@ -282,10 +285,11 @@ const $=s=>document.querySelector(s);
 /* Hauteur réelle de l'écran (corrige un bug d'iPhone en mode app installée) */
 function fixH(){const a=document.getElementById('app');if(!a)return;let h=window.innerHeight;const portrait=window.innerWidth<window.innerHeight;if(navigator.standalone&&portrait&&screen.height>h)h=screen.height;a.style.height=h+'px'}
 fixH();['resize','orientationchange','pageshow','focus'].forEach(n=>window.addEventListener(n,()=>{fixH();setTimeout(fixH,300)}));document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fixH,100)});
-const APPV='1.27';
+const APPV='1.28';
 /* Nouveautés montrées une fois à l'ouverture après une mise à jour.
    À chaque mise à jour : ajouter une entrée en haut (seulement les ajouts et améliorations, jamais les suppressions). */
 const NEWS=[
+ {v:'1.28',l:['Le Coach est maintenant réservé aux membres : entre ton code d\'accès pour le débloquer.','Annonce plus simple : les détails se déplient seulement si tu veux corriger quelque chose.','Réglages : ton code d\'accès est tout en haut.']},
  {v:'1.27',l:['Coach › Annonce : prends une photo, choisis marque, état, couleur et taille, puis appuie sur « Créer l\'annonce » : titre, description, mots clés et prix conseillé sont prêts en quelques secondes.','Si l\'article vient de ton stock, sa photo est reprise toute seule.','Accès avec un code personnel (Réglages › Code d\'accès).']},
  {v:'1.26',l:['Annonces : titre avec tirets, description en liste et mots clés créés tout seuls, dans le style des meilleures annonces Vinted.','Nouveaux champs : genre, modèle, style et mots clés en plus.']},
  {v:'1.25',l:['Objectifs plus grands et en vert sur l\'accueil, pour voir ta progression d\'un coup d\'œil.']},
@@ -614,7 +618,11 @@ function dealOut(){const p=+String(CD.p).replace(',','.')||0,r=estimate(CD.b,CD.
 function priceOut(){if(+AD.pa>0)return'<div class="c"><div class="hd" style="margin:0"><h2>Prix conseillé</h2><span class="est">Estimation</span></div><div style="margin-top:8px"><div class="kv"><span>Prix d\'affichage</span><b>'+eur0(+AD.pa)+'</b></div><div class="kv"><span>Ne descends pas sous</span><b>'+eur0(+AD.pm||+AD.pa)+'</b></div></div><div class="m src">D\'après la photo, la marque, l\'état et les prix actuels sur Vinted. L\'affichage laisse de la marge pour les offres.</div></div>';
  const r=estimate(AD.b,AD.a,AD.et);if(!r||(!AD.b&&!AD.a))return'';const aff=Math.ceil(r.v*1.15),pl=Math.max(1,Math.floor(r.v*.85));
  return'<div class="c"><div class="hd" style="margin:0"><h2>Prix conseillé</h2><span class="est">Estimation</span></div><div style="margin-top:8px"><div class="kv"><span>Prix d\'affichage</span><b>'+eur0(aff)+'</b></div><div class="kv"><span>Ne descends pas sous</span><b>'+eur0(pl)+'</b></div></div><div class="m src">Source : '+esc(r.src)+(r.lvl==3?' : approximatif':'')+'. L\'affichage laisse de la marge pour les offres.</div></div>'}
-function vCoach(){const seg='<h1>Coach</h1><div class="seg" style="margin-top:10px"><button class="'+(CM=='deal'?'on':'')+'" data-cm="deal">Bonne affaire ?</button><button class="'+(CM=='ad'?'on':'')+'" data-cm="ad">Annonce</button></div>';
+function vCoach(){const h0=vCoach0();if(accG()){if(!ACCCHK){ACCCHK=true;accRefresh().then(()=>{if(!accG()&&tab==='ad')render()})}return h0}
+ return`<div class="lockw"><div class="lockbg" inert aria-hidden="true">${h0}</div><div class="lock"><div class="lk1">🔒</div><h2>Réservé aux membres</h2><div class="m">Le Coach est réservé aux revendeurs invités. Tu as reçu un code ? Entre-le pour tout débloquer.</div>
+ <label class="f" style="text-align:left">Code d'accès<input id="accc" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="RSL-……"></label><button class="btn w" style="margin-top:14px" data-accok>Débloquer</button></div></div>`}
+let ACCCHK=false;
+function vCoach0(){const seg='<h1>Coach</h1><div class="seg" style="margin-top:10px"><button class="'+(CM=='deal'?'on':'')+'" data-cm="deal">Bonne affaire ?</button><button class="'+(CM=='ad'?'on':'')+'" data-cm="ad">Annonce</button></div>';
  if(CM=='ad')return seg+vAd().replace(/^<h1>Annonce<\/h1>/,'');
  const x=CD,inp=(k,l,ph,list,im)=>`<label class="f">${l}<input data-cd="${k}" value="${esc(x[k])}" placeholder="${esc(ph)}"${list?` list="${list}"`:''}${im?' inputmode="decimal"':''} autocomplete="off"></label>`;
  return seg+`<div class="sub">Avant d'acheter, vérifie si l'article vaut le coup. Objectif : revendre au moins 2 fois le prix d'achat.</div><div class="c">
@@ -625,7 +633,7 @@ function vCoach(){const seg='<h1>Coach</h1><div class="seg" style="margin-top:10
 
 /* ---------- Annonce ---------- */
 const AD0=()=>({id:null,a:'',b:'',g:'',t:'',co:'',et:'',ma:'',me:'',de:'',mo:'',sty:'',kw:'',la:'',lo:'',pa:'',pm:''});
-let AD=AD0(),ADIMG=null,ADBUSY=false;
+let AD=AD0(),ADIMG=null,ADBUSY=false,ADDET=false;
 const COLS=['Noir','Blanc','Gris','Gris chiné','Beige','Crème','Marron','Camel','Bleu marine','Bleu','Bleu clair','Vert','Kaki','Rouge','Bordeaux','Rose','Violet','Jaune','Orange','Multicolore'];
 const dims=v=>{const la=String(v.la||'').trim(),lo=String(v.lo||'').trim();return[la&&'largeur '+la+' cm',lo&&'longueur '+lo+' cm'].filter(Boolean).join(', ')};
 const cap=w=>w?w.charAt(0).toUpperCase()+w.slice(1):w,low=w=>w?w.charAt(0).toLowerCase()+w.slice(1):w;
@@ -650,17 +658,18 @@ function vAd(){const st=items().filter(x=>!SOLD(x.s)),x=AD,T=fill(tplT(),x),Dd=f
  <div class="two">${inp('b','Marque','-','dlb')}<label class="f">État<select data-ad="et"><option value=""${x.et?'':' selected'}>-</option>${ETATS.map(e=>`<option${x.et===e?' selected':''}>${e}</option>`).join('')}</select></label></div>
  <div class="two"><label class="f">Couleur<select data-ad="co"><option value=""${x.co?'':' selected'}>-</option>${cols.map(e=>`<option${x.co===e?' selected':''}>${esc(e)}</option>`).join('')}</select></label>${inp('t','Taille','-','dlt')}</div>
  <div class="two">${inp('la','Largeur (cm)','-','',1)}${inp('lo','Longueur (cm)','-','',1)}</div>
+ <button class="lk" style="margin-top:12px" data-addet>${ADDET?'− Masquer les détails':'+ Modifier les détails'}</button>
+ ${ADDET?`<div class="m" style="margin-top:6px">Remplis tout seuls par « Créer l'annonce ». Corrige si besoin.</div>
+ ${inp('a','Article','-','dlc')}<div class="two"><label class="f">Genre<select data-ad="g">${['','Homme','Femme','Unisexe'].map(e=>`<option value="${e}"${(x.g||'')===e?' selected':''}>${e||'-'}</option>`).join('')}</select></label>${inp('sty','Style','-')}</div>
+ ${inp('mo','Modèle, détails','-')}
+ <label class="f">Précision sur l'état<input data-ad="de" value="${esc(x.de)}" placeholder="-" autocomplete="off"></label>
+ <div class="two">${inp('ma','Matière','-')}${inp('me','Mesures','-')}</div>
+ ${inp('kw','Mots clés en plus','-')}`:''}
  <button class="btn w" style="margin-top:14px" data-adgen${ADBUSY?' disabled':''}>${ADBUSY?'<span class="spn"></span> Création en cours…':+x.pa>0?'↻ Refaire l\'annonce':'✨ Créer l\'annonce'}</button>${accLine()}</div>
  <div id="adP">${priceOut()}</div><div class="c" id="adOut"><div class="hd" style="margin:0"><h2>Titre</h2><button class="pill" data-copy="t">Copier le titre</button></div><div class="out" id="adT">${esc(T)}</div>
  <div class="hd" style="margin:14px 0 0"><h2>Description</h2><button class="pill" data-copy="d">Copier la description</button></div><div class="out" id="adD">${esc(Dd)}</div>
  ${AD.id?`<button class="btn w" style="margin-top:14px" data-adsave>Enregistrer dans l'article</button>`:''}
  <div style="display:flex;gap:8px;margin-top:10px"><button class="btn g" style="flex:1" data-adnew>Nouvelle annonce</button><button class="btn g" style="flex:1" data-settings="tpl">Modifier les modèles</button></div></div>
- <div class="c"><h2>Détails</h2><div class="m" style="margin-top:4px">Remplis tout seuls par « Créer l'annonce ». Corrige si besoin.</div>
- ${inp('a','Article','-','dlc')}<div class="two"><label class="f">Genre<select data-ad="g">${['','Homme','Femme','Unisexe'].map(e=>`<option value="${e}"${(x.g||'')===e?' selected':''}>${e||'-'}</option>`).join('')}</select></label>${inp('sty','Style','-')}</div>
- ${inp('mo','Modèle, détails','-')}
- <label class="f">Précision sur l'état<input data-ad="de" value="${esc(x.de)}" placeholder="-" autocomplete="off"></label>
- <div class="two">${inp('ma','Matière','-')}${inp('me','Mesures','-')}</div>
- ${inp('kw','Mots clés en plus','-')}</div>
  <datalist id="dlc">${allCats().map(c=>`<option value="${esc(c)}">`).join('')}</datalist><datalist id="dlb">${allBrands().map(c=>`<option value="${esc(c)}">`).join('')}</datalist><datalist id="dlt">${['XS','S','M','L','XL','XXL','XXXL','34','36','38','40','42','44','46','W28','W30','W31','W32','W33','W34','W36','Taille unique'].map(c=>`<option value="${c}">`).join('')}</datalist>`;
  return h}
 
@@ -792,6 +801,7 @@ function taskForm(){const t=E;return`<div class="hd"><h2>${t.id?'Modifier la tâ
  <div id="tpn" style="margin-top:10px">${lsG('push')==='1'?'<div class="m">🔔 Notifications activées : tu seras prévenu à l\'heure choisie.</div>':pushOk()?'<div class="m">Mets une heure et active les notifications pour être prévenu.</div><button class="btn g w" style="margin-top:8px" data-pon>🔔 Activer les notifications</button>':''}</div>
  <div style="display:flex;gap:8px;margin-top:18px"><button class="btn" style="flex:1" data-tsave>Enregistrer</button>${t.id?`<button class="btn d" data-tdel>Supprimer</button>`:''}</div>`}
 function settingsForm(focus){return`<div class="hd"><h2>Réglages</h2><button class="lk" data-close>Fermer</button></div>
+ ${accCard().replace('margin-top:14px','margin-top:4px;margin-bottom:6px')}
  <label class="f">Nom de la boutique<input id="sn" value="${esc(S.cfg.name||'')}" placeholder="Ma boutique"></label>
  <label class="f">Ce que tu vends</label><div class="chips" style="margin-top:6px">${Object.entries(SELLS).map(([k,v])=>`<button class="chip${(S.cfg.sells||[]).includes(k)?' on':''}" data-sell="${k}">${v[0]}</button>`).join('')}</div>
  <div class="c" style="background:var(--bg);margin-top:14px"${focus==='tpl'?' id="tplbox"':''}><h2>Modèles d'annonce</h2><div class="m" style="margin-top:6px">Mots disponibles : {article} {marque} {genre} {taille} {couleur} {modele} {style} {style1} {etat} {etatl} {details} {matiere} {mesures} {mes} {auth} {motscles}. Ce qui est entre [crochets] n'apparaît que si le champ est rempli.</div>
@@ -801,7 +811,6 @@ function settingsForm(focus){return`<div class="hd"><h2>Réglages</h2><button cl
  <div class="c" style="background:var(--bg);margin-top:14px"><h2>Notifications</h2><div class="m" style="margin-top:6px">${!pushOk()?(navigator.standalone===false||!matchMedia('(display-mode: standalone)').matches?'Ajoute Resell à l\'écran d\'accueil (Partager › Sur l\'écran d\'accueil) puis ouvre-la depuis l\'icône pour activer les notifications.':'Ton téléphone ne gère pas les notifications web (iOS 16.4 minimum).'):lsG('push')==='1'?'Activées : tu reçois une notification à l\'heure de chaque tâche, même app fermée.':'Reçois une notification à l\'heure de tes tâches, même app fermée.'}</div>
  ${pushOk()?(lsG('push')==='1'?`<div style="display:flex;gap:8px;margin-top:10px"><button class="btn g" style="flex:1" data-ptest>Tester</button><button class="btn g" style="flex:1" data-poff>Désactiver</button></div>`:`<button class="btn w" style="margin-top:10px" data-pon>Activer les notifications</button>`):''}</div>
  ${remCard()}
- ${accCard()}
  <button class="btn w" style="margin-top:6px" data-ssave>Enregistrer</button><div class="m" style="text-align:center;margin-top:10px">Resell version ${APPV}</div>
  <div style="display:flex;gap:8px;margin-top:14px"><button class="btn g" style="flex:1" data-retuto>Revoir le tutoriel</button><button class="btn d" style="flex:1" data-wipe>${delArm?'Confirmer : tout effacer':'Tout effacer'}</button></div>`}
 
@@ -883,6 +892,7 @@ document.addEventListener('click',async e=>{
  if('cadd' in d){const nm=[CD.c,CD.b].filter(Boolean).join(' ');editItem(null,{n:nm,c:CD.c||undefined,b:CD.b||undefined,a:+String(CD.p).replace(',','.')||null,p:Math.ceil((estimate(CD.b,CD.c,CD.et)||{v:0}).v*1.15)||null});return}
  if('adnew' in d){AD=AD0();ADIMG=null;render();return}
  if('adgen' in d){adGen();return}
+ if('addet' in d){ADDET=!ADDET;render();return}
  if('acc' in d){ACCNEXT=false;openSheet(codeForm());return}
  if('accok' in d){accOk();return}
  if('adm' in d){ADMDEL=null;openSheet(admForm());admDo({op:'list'});return}
