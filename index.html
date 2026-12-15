@@ -288,10 +288,11 @@ const $=s=>document.querySelector(s);
 /* Hauteur réelle de l'écran (corrige un bug d'iPhone en mode app installée) */
 function fixH(){const a=document.getElementById('app');if(!a)return;let h=window.innerHeight;const portrait=window.innerWidth<window.innerHeight;if(navigator.standalone&&portrait&&screen.height>h)h=screen.height;a.style.height=h+'px'}
 fixH();['resize','orientationchange','pageshow','focus'].forEach(n=>window.addEventListener(n,()=>{fixH();setTimeout(fixH,300)}));document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fixH,100)});
-const APPV='1.34';
+const APPV='1.35';
 /* Nouveautés montrées une fois à l'ouverture après une mise à jour.
    À chaque mise à jour : ajouter une entrée en haut (seulement les ajouts et améliorations, jamais les suppressions). */
 const NEWS=[
+ {v:'1.35',l:['Bonne affaire ? : estimation de revente plus fiable.','Les articles qui veulent dire la même chose (half zip et quart zip, jean et 501…) ont maintenant le même prix estimé.']},
  {v:'1.33',l:['Plafond d\'annonces atteint : la fenêtre t\'indique la date de ta prochaine annonce et explique comment fonctionnent tes annonces sur 30 jours.']},
  {v:'1.32',l:['Annonce : une case « Défaut » sous l\'état pour signaler un petit trou ou une tache, repris dans la description.','L\'annonce créée est enregistrée toute seule dans l\'article du stock choisi.','Limite d\'annonces sur 30 jours glissants : chaque annonce redevient disponible 30 jours après. Une fenêtre te prévient si tu as atteint ta limite.']},
  {v:'1.31',l:['Correction : le bouton « Ajouter une photo » marche à nouveau (Annonce et fiche article).']},
@@ -602,24 +603,52 @@ const ETF={'Neuf avec étiquette':1.25,'Neuf sans étiquette':1.1,'Très bon ét
 let CM='deal',CD={b:'',c:'',et:'',p:''};
 const med=a=>{const x=a.slice().sort((m,n)=>m-n),k=x.length>>1;return x.length%2?x[k]:(x[k-1]+x[k])/2};
 const same=(a,b)=>{a=norm(a).trim();b=norm(b).trim();return!!a&&!!b&&(a===b||a.includes(b)||b.includes(a))};
-function estimate(b,c,et){const sold=items().filter(x=>SOLD(x.s)&&+x.v>0),f=ETF[et]||1;
- const pick=(arr,lab)=>{if(!arr.length)return null;const v=med(arr.map(x=>+x.v)),dl=arr.filter(x=>x.dl&&x.dv).map(x=>Math.max(0,days(x.dl,x.dv)));return{v:v*f,n:arr.length,src:lab+' ('+arr.length+' vente'+(arr.length>1?'s':'')+')',d:dl.length?Math.round(med(dl)):null,lvl:1}};
+// Familles d'articles : des noms différents pour le même article donnent le même prix.
+const FAM = [
+  ["quarter zip", /half.?zip|quarter.?zip|quart.?zip|1\/4.?zip|1\/2.?zip|demi.?zip|camionneur|trucker|col zip/],
+  ["hoodie", /hoodie|capuche/],
+  ["gilet", /gilet|cardigan/],
+  ["doudoune", /doudoune|puffer/],
+  ["veste", /veste|jacket|blouson/],
+  ["jean", /\bjeans?\b|denim|\b5\d\d\b/],
+  ["t-shirt", /t.?shirt|tee.?shirt|\btee\b/],
+  ["sweat", /sweat|crewneck/],
+  ["pull", /\bpull|pullover|tricot|maille|knit/],
+  ["polo", /\bpolo\b(?! ralph)/],
+  ["chemise", /chemise|\bshirt\b/],
+  ["short", /\bshort/],
+  ["pantalon", /pantalon|chino|cargo|jogging|jogger/]
+];
+const fam = (c) => { const n = norm(c).trim(); if (!n) return ""; for (const [k, re] of FAM) if (re.test(n)) return k; return n; };
+const sameC=(a,b)=>{const x=fam(a),y=fam(b);return!!x&&!!y&&(x===y||x.includes(y)||y.includes(x))};
+/* Estimation « Bonne affaire ? » : 1. ventes de l'admin (calculées sur le serveur, jamais montrées), 2. tes ventes, 3. liste de prix. */
+function estimate(b,c,et,srv){const sold=items().filter(x=>SOLD(x.s)&&+x.v>0),f=ETF[et]||1;
  const brandOf=x=>x.b||(x.ad&&x.ad.b)||'',catOf=x=>x.c||(x.ad&&x.ad.a)||'';
- let r=null;
- if(b&&c){const a=sold.filter(x=>same(brandOf(x),b)&&same(catOf(x),c));r=pick(a,a.length?'tes ventes '+catOf(a[0])+' '+brandOf(a[0]):'')}
- if(!r&&b&&c)r=refFind(b,c,et);
- if(!r&&b){const a=sold.filter(x=>same(brandOf(x),b));if(a.length>=2)r=pick(a,'tes ventes '+brandOf(a[0]))}
- if(!r&&c){const a=sold.filter(x=>same(catOf(x),c));if(a.length>=2)r=pick(a,'tes ventes de '+catOf(a[0]))}
- if(!r&&c&&!b)r=refFind('',c,et);if(!r&&b)r=refFind(b,'',et);
- if(!r&&sold.length){r=pick(sold,'ta moyenne générale');r.lvl=3}
- if(r)r.v=Math.round(r.v);return r}
-function dealOut(){const p=+String(CD.p).replace(',','.')||0,r=estimate(CD.b,CD.c,CD.et);
+ const pick=(arr,min)=>{if(arr.length<(min||1))return null;const dl=arr.filter(x=>x.dl&&x.dv).map(x=>Math.max(0,days(x.dl,x.dv)));return{v:med(arr.map(x=>+x.v)),d:dl.length?Math.round(med(dl)):null}};
+ const byB=b?sold.filter(x=>same(brandOf(x),b)):[],byC=c?sold.filter(x=>sameC(catOf(x),c)):[];
+ const ownX=b&&c?pick(byB.filter(x=>sameC(catOf(x),c))):b?pick(byB,2):pick(byC,2),ownL=b&&c?(pick(byB,2)||pick(byC,2)):null;
+ const adj=o=>o?{v:Math.round(o.v*f),d:o.d}:null,S0=srv||{};
+ let r=adj(S0.x)||adj(ownX);
+ if(!r&&b&&c){const q=refFind(b,c,et);if(q)r={v:Math.round(q.v),d:q.d??null}}
+ if(!r)r=adj(S0.l)||adj(ownL);
+ if(!r){const q=c&&!b?refFind('',c,et):b?refFind(b,'',et):null;if(q)r={v:Math.round(q.v),d:q.d??null}}
+ return r}
+let SRVE={},SRVT=null;
+const srvKey=()=>norm(CD.b).trim()+'|'+fam(CD.c);
+function dealEst(){const a=accG();if(!a||a.t||(!CD.b&&!CD.c))return estimate(CD.b,CD.c,CD.et);const k=srvKey(),c=SRVE[k];
+ if(c===undefined){clearTimeout(SRVT);SRVT=setTimeout(async()=>{const k2=srvKey();if(SRVE[k2]!==undefined)return;SRVE[k2]='wait';try{SRVE[k2]=await acall('/ad/est',{b:CD.b,c:CD.c})}catch(e){SRVE[k2]=null}const o=$('#cdo');if(o&&srvKey()===k2)o.innerHTML=dealOut()},350);return'wait'}
+ if(c==='wait')return'wait';return estimate(CD.b,CD.c,CD.et,c)}
+async function salesSync(){const a=accG();if(!a||!a.t)return;const sales=items().filter(x=>SOLD(x.s)&&+x.v>0).map(x=>({b:x.b||(x.ad&&x.ad.b)||'',c:x.c||(x.ad&&x.ad.a)||'',v:+x.v,d:x.dl&&x.dv?Math.max(0,days(x.dl,x.dv)):null})).filter(x=>x.b||x.c);
+ const h=String(sales.length)+':'+JSON.stringify(sales).length+':'+sales.reduce((t,x)=>t+x.v,0);if(lsG('salesh')===h)return;
+ try{await acall('/ad/sales',{token:a.t,sales});lsS('salesh',h)}catch(e){}}
+function dealOut(){const p=+String(CD.p).replace(',','.')||0;
  if(!CD.b&&!CD.c)return'<div class="m" style="margin-top:12px">Indique au moins la marque ou la catégorie.</div>';
- if(!r)return'<div class="m" style="margin-top:12px">Pas d\'estimation : '+(CD.b?'cette marque n\'est pas dans la liste de prix et ':'')+'tu n\'as pas encore assez de ventes comparables. Le coach apprend avec tes ventes enregistrées.</div>';
+ const r=dealEst();if(r==='wait')return'<div class="m" style="margin-top:12px;display:flex;align-items:center;gap:8px"><span class="spn"></span> Calcul de l\'estimation…</div>';
+ if(!r)return'<div class="m" style="margin-top:12px">Pas encore d\'estimation pour cet article. Essaie une catégorie plus simple (Pull, Jean, Veste…) ou une marque proche.</div>';
  const mx=Math.floor(r.v/2),rat=p>0?r.v/p:0,cls=!p?'':rat>=2?'ok':rat>=1.5?'mid':'no',lab=!p?'':rat>=2?'Bonne affaire':rat>=1.5?'Moyen':'Pas rentable';
  let h=p?'<div class="vd '+cls+'"><span class="est">Estimation</span><b class="big">'+lab+'</b><div class="m" style="margin-top:4px">Revente estimée '+(Math.round(rat*10)/10).toString().replace('.',',')+' fois le prix d\'achat</div>':'<div class="vd mid" style="background:var(--cd2);border-color:var(--ln)"><span class="est">Estimation</span>';
  h+='<div style="margin-top:10px"><div class="kv"><span>Revente estimée</span><b>'+eur0(r.v)+'</b></div>'+(p?'<div class="kv"><span>Bénéfice estimé</span><b>'+(r.v-p>=0?'+':'')+eur0(r.v-p)+'</b></div>':'')+'<div class="kv"><span>Prix max à payer (x2)</span><b>'+eur0(mx)+'</b></div>'+(r.d!=null?'<div class="kv"><span>Délai de vente habituel</span><b>'+r.d+' j</b></div>':'')+'</div>';
- h+='<div class="m src">Source : '+esc(r.src)+(r.lvl==3?' : estimation approximative':'')+(CD.et&&ETF[CD.et]!==1&&r.lvl!=2?', ajustée selon l\'état':'')+'.</div></div>';
+ h+='</div>';
  if(p)h+='<button class="btn w" style="margin-top:10px" data-cadd>Je l\'achète : ajouter au stock</button>';
  return h}
 function vCoach(){const h0=vCoach0();if(accG()){if(!ACCCHK){ACCCHK=true;accRefresh().then(()=>{if(!accG()&&tab==='ad')render()})}return h0}
@@ -889,7 +918,7 @@ document.addEventListener('click',async e=>{
  if('gsave' in d){readGoals();E.list.forEach(g=>{if(g.per==='ech'){g.due=g.due||addD(TODAY,30);g.start=g.start&&g.start<=g.due?g.start:TODAY}else{delete g.due;delete g.start}});S.goals=(E.add?(S.goals||[]).concat(E.list):E.list).slice(0,4);closeSheet();save();render();toast('Objectifs enregistrés','ok');return}
  if(d.copy){copyTxt(d.copy==='t'?fill(tplT(),AD):fill(tplD(),AD));return}
  if(d.cm){CM=d.cm;render();return}
- if('cadd' in d){const nm=[CD.c,CD.b].filter(Boolean).join(' ');editItem(null,{n:nm,c:CD.c||undefined,b:CD.b||undefined,a:+String(CD.p).replace(',','.')||null,p:Math.ceil((estimate(CD.b,CD.c,CD.et)||{v:0}).v*1.15)||null});return}
+ if('cadd' in d){const nm=[CD.c,CD.b].filter(Boolean).join(' ');editItem(null,{n:nm,c:CD.c||undefined,b:CD.b||undefined,a:+String(CD.p).replace(',','.')||null,p:(r=>Math.ceil((r&&r!=='wait'?r.v:0)*1.15)||null)(dealEst())});return}
  if('adnew' in d){AD=AD0();ADIMG=null;render();return}
  if('adgen' in d){adGen();return}
  if('acc' in d){ACCNEXT=false;openSheet(codeForm());return}
@@ -912,7 +941,7 @@ document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset
  if(e.target.id==='srch'){q=e.target.value;applyQ()}});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if($('#lb').style.display==='flex'){$('#lb').style.display='none';return}if($('#sh').style.display==='block')closeSheet()});
 const refreshDay=()=>{const t=iso(new Date());if(t!==TODAY){TODAY=t;YM=t.slice(0,7);YR=t.slice(0,4);render()}};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){refreshDay();syncSoon()}});window.addEventListener('focus',refreshDay);setInterval(refreshDay,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){refreshDay();syncSoon();salesSync()}});window.addEventListener('focus',refreshDay);setInterval(refreshDay,60000);
 document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.rem){const k=e.target.dataset.rem,f=e.target.dataset.rf,v=f==='ev'?+e.target.value:e.target.value;if(v||f==='ev'){S.cfg.rem={...(S.cfg.rem||{}),[k]:{...((S.cfg.rem||{})[k]||{}),[f]:v}};save();syncSoon()}return}
  if(e.target.id==='tr'){const w=$('#twd');if(w)w.style.display=e.target.value==='c'?'':'none'}
  const k=e.target.dataset&&e.target.dataset.ad;if(k){AD[k]=e.target.value;adRefresh()}const kc=e.target.dataset&&e.target.dataset.cd;if(kc){if(CD[kc]!==e.target.value){CD[kc]=e.target.value;const o=$('#cdo');if(o)o.innerHTML=dealOut()}}
@@ -924,7 +953,7 @@ document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.rem
  if(e.target.dataset.gk==='type'||e.target.dataset.gk==='per'){readGoals();openSheet(goalsForm())}});
 /* 1.29 : l'admin se reconnecte une fois dans le Coach (pour voir le cadenas). */
 {const a0=accG();if(a0&&a0.t&&!lsG('relock1'))accS(null);lsS('relock1','1')}
-render();phLoad();if(BROKE)setTimeout(()=>toast('Données illisibles : copie de secours gardée. Importe ta sauvegarde.','err'),1500);
+render();phLoad().then(()=>setTimeout(salesSync,3000));if(BROKE)setTimeout(()=>toast('Données illisibles : copie de secours gardée. Importe ta sauvegarde.','err'),1500);
 if(!S.cfg.done)openOb();
 syncSoon();
 if(S.cfg.done){const seen=lsG('seen'),nw=NEWS.filter(n=>vNum(n.v)>vNum(seen||'1.13'));lsS('seen',APPV);
