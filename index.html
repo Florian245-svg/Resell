@@ -288,10 +288,11 @@ const $=s=>document.querySelector(s);
 /* Hauteur réelle de l'écran (corrige un bug d'iPhone en mode app installée) */
 function fixH(){const a=document.getElementById('app');if(!a)return;let h=window.innerHeight;const portrait=window.innerWidth<window.innerHeight;if(navigator.standalone&&portrait&&screen.height>h)h=screen.height;a.style.height=h+'px'}
 fixH();['resize','orientationchange','pageshow','focus'].forEach(n=>window.addEventListener(n,()=>{fixH();setTimeout(fixH,300)}));document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fixH,100)});
-const APPV='1.35';
+const APPV='1.36';
 /* Nouveautés montrées une fois à l'ouverture après une mise à jour.
    À chaque mise à jour : ajouter une entrée en haut (seulement les ajouts et améliorations, jamais les suppressions). */
 const NEWS=[
+ {v:'1.36',l:['Bonne affaire ? : estimations encore plus justes, mises à jour régulièrement.']},
  {v:'1.35',l:['Bonne affaire ? : estimation de revente plus fiable.','Les articles qui veulent dire la même chose (half zip et quart zip, jean et 501…) ont maintenant le même prix estimé.']},
  {v:'1.33',l:['Plafond d\'annonces atteint : la fenêtre t\'indique la date de ta prochaine annonce et explique comment fonctionnent tes annonces sur 30 jours.']},
  {v:'1.32',l:['Annonce : une case « Défaut » sous l\'état pour signaler un petit trou ou une tache, repris dans la description.','L\'annonce créée est enregistrée toute seule dans l\'article du stock choisi.','Limite d\'annonces sur 30 jours glissants : chaque annonce redevient disponible 30 jours après. Une fenêtre te prévient si tu as atteint ta limite.']},
@@ -621,22 +622,22 @@ const FAM = [
 ];
 const fam = (c) => { const n = norm(c).trim(); if (!n) return ""; for (const [k, re] of FAM) if (re.test(n)) return k; return n; };
 const sameC=(a,b)=>{const x=fam(a),y=fam(b);return!!x&&!!y&&(x===y||x.includes(y)||y.includes(x))};
-/* Estimation « Bonne affaire ? » : 1. ventes de l'admin (calculées sur le serveur, jamais montrées), 2. tes ventes, 3. liste de prix. */
+/* Estimation « Bonne affaire ? » : 0. prix corrigés par l'admin, 1. ventes de l'admin (calculées sur le serveur, jamais montrées), 2. tes ventes, 3. liste de prix. */
 function estimate(b,c,et,srv){const sold=items().filter(x=>SOLD(x.s)&&+x.v>0),f=ETF[et]||1;
  const brandOf=x=>x.b||(x.ad&&x.ad.b)||'',catOf=x=>x.c||(x.ad&&x.ad.a)||'';
  const pick=(arr,min)=>{if(arr.length<(min||1))return null;const dl=arr.filter(x=>x.dl&&x.dv).map(x=>Math.max(0,days(x.dl,x.dv)));return{v:med(arr.map(x=>+x.v)),d:dl.length?Math.round(med(dl)):null}};
  const byB=b?sold.filter(x=>same(brandOf(x),b)):[],byC=c?sold.filter(x=>sameC(catOf(x),c)):[];
  const ownX=b&&c?pick(byB.filter(x=>sameC(catOf(x),c))):b?pick(byB,2):pick(byC,2),ownL=b&&c?(pick(byB,2)||pick(byC,2)):null;
  const adj=o=>o?{v:Math.round(o.v*f),d:o.d}:null,S0=srv||{};
- let r=adj(S0.x)||adj(ownX);
+ let r=adj(S0.fx)||adj(S0.x)||adj(ownX);
  if(!r&&b&&c){const q=refFind(b,c,et);if(q)r={v:Math.round(q.v),d:q.d??null}}
  if(!r)r=adj(S0.l)||adj(ownL);
  if(!r){const q=c&&!b?refFind('',c,et):b?refFind(b,'',et):null;if(q)r={v:Math.round(q.v),d:q.d??null}}
  return r}
 let SRVE={},SRVT=null;
 const srvKey=()=>norm(CD.b).trim()+'|'+fam(CD.c);
-function dealEst(){const a=accG();if(!a||a.t||(!CD.b&&!CD.c))return estimate(CD.b,CD.c,CD.et);const k=srvKey(),c=SRVE[k];
- if(c===undefined){clearTimeout(SRVT);SRVT=setTimeout(async()=>{const k2=srvKey();if(SRVE[k2]!==undefined)return;SRVE[k2]='wait';try{SRVE[k2]=await acall('/ad/est',{b:CD.b,c:CD.c})}catch(e){SRVE[k2]=null}const o=$('#cdo');if(o&&srvKey()===k2)o.innerHTML=dealOut()},350);return'wait'}
+function dealEst(){const a=accG();if(!a||(!CD.b&&!CD.c))return estimate(CD.b,CD.c,CD.et);const k=srvKey(),c=SRVE[k];
+ if(c===undefined){clearTimeout(SRVT);SRVT=setTimeout(async()=>{const k2=srvKey();if(SRVE[k2]!==undefined)return;SRVE[k2]='wait';try{SRVE[k2]=await acall('/ad/est',{token:a.t,b:CD.b,c:CD.c})}catch(e){SRVE[k2]=null}const o=$('#cdo');if(o&&srvKey()===k2)o.innerHTML=dealOut()},350);return'wait'}
  if(c==='wait')return'wait';return estimate(CD.b,CD.c,CD.et,c)}
 async function salesSync(){const a=accG();if(!a||!a.t)return;const sales=items().filter(x=>SOLD(x.s)&&+x.v>0).map(x=>({b:x.b||(x.ad&&x.ad.b)||'',c:x.c||(x.ad&&x.ad.a)||'',v:+x.v,d:x.dl&&x.dv?Math.max(0,days(x.dl,x.dv)):null})).filter(x=>x.b||x.c);
  const h=String(sales.length)+':'+JSON.stringify(sales).length+':'+sales.reduce((t,x)=>t+x.v,0);if(lsG('salesh')===h)return;
@@ -644,13 +645,23 @@ async function salesSync(){const a=accG();if(!a||!a.t)return;const sales=items()
 function dealOut(){const p=+String(CD.p).replace(',','.')||0;
  if(!CD.b&&!CD.c)return'<div class="m" style="margin-top:12px">Indique au moins la marque ou la catégorie.</div>';
  const r=dealEst();if(r==='wait')return'<div class="m" style="margin-top:12px;display:flex;align-items:center;gap:8px"><span class="spn"></span> Calcul de l\'estimation…</div>';
- if(!r)return'<div class="m" style="margin-top:12px">Pas encore d\'estimation pour cet article. Essaie une catégorie plus simple (Pull, Jean, Veste…) ou une marque proche.</div>';
+ const isA=!!(accG()||{}).t;
+ if(!r)return'<div class="m" style="margin-top:12px">Pas encore d\'estimation pour cet article. Essaie une catégorie plus simple (Pull, Jean, Veste…) ou une marque proche.</div>'+(isA?'<button class="lk" style="margin-top:8px" data-fix>✏️ Ajouter un prix</button>':'');
  const mx=Math.floor(r.v/2),rat=p>0?r.v/p:0,cls=!p?'':rat>=2?'ok':rat>=1.5?'mid':'no',lab=!p?'':rat>=2?'Bonne affaire':rat>=1.5?'Moyen':'Pas rentable';
  let h=p?'<div class="vd '+cls+'"><span class="est">Estimation</span><b class="big">'+lab+'</b><div class="m" style="margin-top:4px">Revente estimée '+(Math.round(rat*10)/10).toString().replace('.',',')+' fois le prix d\'achat</div>':'<div class="vd mid" style="background:var(--cd2);border-color:var(--ln)"><span class="est">Estimation</span>';
  h+='<div style="margin-top:10px"><div class="kv"><span>Revente estimée</span><b>'+eur0(r.v)+'</b></div>'+(p?'<div class="kv"><span>Bénéfice estimé</span><b>'+(r.v-p>=0?'+':'')+eur0(r.v-p)+'</b></div>':'')+'<div class="kv"><span>Prix max à payer (x2)</span><b>'+eur0(mx)+'</b></div>'+(r.d!=null?'<div class="kv"><span>Délai de vente habituel</span><b>'+r.d+' j</b></div>':'')+'</div>';
  h+='</div>';
  if(p)h+='<button class="btn w" style="margin-top:10px" data-cadd>Je l\'achète : ajouter au stock</button>';
+ if(isA)h+='<button class="lk" style="margin-top:10px" data-fix>✏️ Corriger ce prix</button>';
  return h}
+let FIXL=null;
+function fixForm(){const r=dealEst(),et=CD.et||'Très bon état',cur=r&&r!=='wait'?r.v:'';
+ return`<div class="hd"><h2>Corriger le prix</h2><button class="lk" data-close>Fermer</button></div>
+ <div class="m">${esc([CD.b,CD.c].filter(Boolean).join(' · '))}, en <b>${esc(low(et))}</b>. Ce prix sera utilisé en priorité, pour tout le monde. Les autres états sont ajustés tout seuls.</div>
+ <label class="f">Prix de revente réel (€)<input id="fxv" inputmode="decimal" value="${cur}" autocomplete="off"></label>
+ <button class="btn w" style="margin-top:14px" data-fxok>Enregistrer</button>
+ <div class="c" style="background:var(--bg);margin-top:14px"><h2>Tes prix corrigés${FIXL?` (${FIXL.length})`:''}</h2>${FIXL==null?'<div class="m" style="margin-top:6px">Chargement…</div>':FIXL.length?FIXL.map(f=>`<div class="kv"><span>${esc([f.b,f.c].filter(Boolean).join(' · '))}</span><span style="display:flex;gap:10px;align-items:center"><b>${eur0(f.v)}</b><button class="lk" style="color:var(--dn);min-height:30px" data-fxdel="${esc(f.k)}">Supprimer</button></span></div>`).join('')+'<div class="m" style="margin-top:6px">Prix en très bon état.</div>':'<div class="m" style="margin-top:6px">Aucun pour l\'instant.</div>'}</div>`}
+async function fixLoad(body){try{const r=await acall('/ad/fix',{token:(accG()||{}).t,...body});FIXL=r.fixes||[];SRVE={};return true}catch(e){toast(e.message,'err');return false}}
 function vCoach(){const h0=vCoach0();if(accG()){if(!ACCCHK){ACCCHK=true;accRefresh().then(()=>{if(!accG()&&tab==='ad')render()})}return h0}
  return`<div class="lockw"><div class="lockbg" inert aria-hidden="true">${h0}</div><div class="lock"><div class="lk1">🔒</div><h2>Réservé aux membres</h2><div class="m">Le Coach, c'est ton assistant de revente : il t'aide à acheter au bon prix et à mettre tes articles en vente en quelques secondes.</div>
  <div class="lkf"><div><b>🔍 Bonne affaire ?</b><span>Avant d'acheter, regarde en 2 secondes si l'article vaut le coup et à combien le revendre.</span></div><div><b>✨ Annonce en 10 secondes</b><span>Une photo, et ton titre, ta description, tes mots-clés et ton prix sont prêts.</span></div></div>
@@ -926,6 +937,9 @@ document.addEventListener('click',async e=>{
  if('adm' in d){ADMDEL=null;openSheet(admForm());admDo({op:'list'});return}
  if('amc' in d){const n=$('#amn').value.trim();if(!n){bad('#amn','Écris un prénom');return}const r=await admDo({op:'create',name:n,lim:+$('#aml').value||30});if(r&&r.code){toast('Code créé : '+r.code,'ok');admShare(r.code)}return}
  if(d.ams){admShare(d.ams);return}
+ if('fix' in d){openSheet(fixForm());fixLoad({op:'list'}).then(()=>{const v=$('#fxv')&&$('#fxv').value;openSheet(fixForm());if(v!=null&&$('#fxv'))$('#fxv').value=v});return}
+ if('fxok' in d){const v=parseFloat(String($('#fxv').value).replace(',','.'));if(!(v>0)){bad('#fxv','Entre un prix');return}const base=v/(ETF[CD.et]||1);if(await fixLoad({op:'set',b:CD.b,c:CD.c,v:base})){closeSheet();const o=$('#cdo');if(o)o.innerHTML=dealOut();toast('Prix enregistré pour tout le monde','ok')}return}
+ if(d.fxdel){if(await fixLoad({op:'del',k:d.fxdel})){openSheet(fixForm());const o=$('#cdo');if(o)o.innerHTML=dealOut();toast('Correction supprimée')}return}
  if('amn' in d){admDo({op:'testnotif'},'Notification envoyée : regarde ton écran verrouillé');return}
  if(d.amr){admDo({op:'reset',code:d.amr},'Le code pourra être utilisé sur un nouveau téléphone');return}
  if(d.amt){const c=ADM&&ADM.codes.find(x=>x.code===d.amt);admDo({op:'set',code:d.amt,active:!(c&&c.active)},c&&c.active?'Code coupé':'Code réactivé');return}
