@@ -288,10 +288,11 @@ const $=s=>document.querySelector(s);
 /* Hauteur réelle de l'écran (corrige un bug d'iPhone en mode app installée) */
 function fixH(){const a=document.getElementById('app');if(!a)return;let h=window.innerHeight;const portrait=window.innerWidth<window.innerHeight;if(navigator.standalone&&portrait&&screen.height>h)h=screen.height;a.style.height=h+'px'}
 fixH();['resize','orientationchange','pageshow','focus'].forEach(n=>window.addEventListener(n,()=>{fixH();setTimeout(fixH,300)}));document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fixH,100)});
-const APPV='1.36';
+const APPV='1.37';
 /* Nouveautés montrées une fois à l'ouverture après une mise à jour.
    À chaque mise à jour : ajouter une entrée en haut (seulement les ajouts et améliorations, jamais les suppressions). */
 const NEWS=[
+ {v:'1.37',l:['Annonce : le titre ne dépasse jamais 100 caractères, la limite de Vinted.']},
  {v:'1.36',l:['Bonne affaire ? : estimations encore plus justes, mises à jour régulièrement.']},
  {v:'1.35',l:['Bonne affaire ? : estimation de revente plus fiable.','Les articles qui veulent dire la même chose (half zip et quart zip, jean et 501…) ont maintenant le même prix estimé.']},
  {v:'1.33',l:['Plafond d\'annonces atteint : la fenêtre t\'indique la date de ta prochaine annonce et explique comment fonctionnent tes annonces sur 30 jours.']},
@@ -694,8 +695,13 @@ function fill(tpl,v){const et=(v.et||'').trim(),de=(v.de||'').trim(),st1=cap(((v
  let out=tpl.replace(/\[([^\[\]]*)\]/g,(m,inner)=>{const ks=[...inner.matchAll(/\{(\w+)\}/g)].map(z=>z[1]);return ks.every(k=>(map[k]||'').trim())?rep(inner):''});
  return rep(out).replace(/[ \t]+/g,' ').replace(/\n{3,}/g,'\n\n').trim()}
 const tplT=()=>TPL_T,tplD=()=>TPL_D;
+/* Vinted refuse les titres de plus de 100 caractères : on retire d'abord le style, puis le modèle, puis on coupe entre deux mots. */
+const TMAX_T=100;
+function adTitle(v){let t=fill(tplT(),v);if(t.length<=TMAX_T)return t;t=fill(tplT(),{...v,sty:''});if(t.length<=TMAX_T)return t;
+ const mo=String(v.mo||'').split(',').map(x=>x.trim()).filter(Boolean);for(let k=mo.length-1;k>=0;k--){t=fill(tplT(),{...v,sty:'',mo:mo.slice(0,k).join(', ')});if(t.length<=TMAX_T)return t}
+ return t.slice(0,TMAX_T+1).replace(/\s+\S*$/,'').replace(/[\s-]+$/,'')}
 function adFrom(id){const x=S.items[id];if(!x)return;const a=x.ad||{};AD={...AD0(),...a,id,a:a.a||x.c||x.n||'',b:a.b||x.b||guessBrand(x.n)};const p=PH[id]&&(PH[id].ph||PH[id].th);if(p&&String(p).startsWith('data:image/'))ADIMG={url:p}}
-function vAd(){const st=items().filter(x=>!SOLD(x.s)),x=AD,T=fill(tplT(),x),Dd=fill(tplD(),x);
+function vAd(){const st=items().filter(x=>!SOLD(x.s)),x=AD,T=adTitle(x),Dd=fill(tplD(),x);
  const inp=(k,l,ph,list,im)=>`<label class="f">${l}<input data-ad="${k}" value="${esc(x[k])}" placeholder="${esc(ph)}"${list?` list="${list}"`:''}${im?' inputmode="numeric"':''} autocomplete="off"></label>`;
  const cols=COLS.concat(x.co&&!COLS.includes(x.co)?[x.co]:[]);
  let h=`<h1>Annonce</h1><div class="sub">Prends une photo, remplis quelques infos et appuie sur « Créer l'annonce » : titre, description, mots clés et prix sont prêts.</div><div class="c">
@@ -770,7 +776,7 @@ async function admDo(body,okMsg){try{const r=await acall('/ad/admin',{token:(acc
 async function admShare(code){const c=(ADM&&ADM.codes.find(x=>x.code===code))||{};const t=`Ton code d'accès Resell : ${code}\n\n1. Ouvre Resell : https://florian245-svg.github.io/Resell/\n2. Va dans Coach › Annonce\n3. Appuie sur « Créer l'annonce » et entre ce code.\n\nIl ne marche que sur un seul téléphone${c.lim?`, ${c.lim} annonces par mois`:''}.`;
  if(navigator.share){try{await navigator.share({text:t});return}catch(e){if(e&&e.name==='AbortError')return}}copyTxt(t)}
 function adSave(){const x=S.items[AD.id];if(!x)return;const ad={};for(const k in AD)if(k!=='id'&&k!=='pa'&&k!=='pm'&&AD[k])ad[k]=AD[k];put('items',AD.id,{...x,ad,b:x.b||AD.b||undefined})}
-function adRefresh(){const T=$('#adT'),Dd=$('#adD');if(T)T.textContent=fill(tplT(),AD);if(Dd)Dd.textContent=fill(tplD(),AD)}
+function adRefresh(){const T=$('#adT'),Dd=$('#adD');if(T)T.textContent=adTitle(AD);if(Dd)Dd.textContent=fill(tplD(),AD)}
 async function copyTxt(t){try{await navigator.clipboard.writeText(t);toast('Copié','ok')}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Copié','ok')}catch(x){toast('Copie impossible','err')}a.remove()}}
 
 /* ---------- Rendu ---------- */
@@ -927,7 +933,7 @@ document.addEventListener('click',async e=>{
  if(d.gdel!==undefined){readGoals();E.list.splice(+d.gdel,1);openSheet(goalsForm());return}
  if('gadd1' in d){E={add:true,list:[{type:'bn',per:'mois',target:100,label:''}]};openSheet(goalsForm());return}
  if('gsave' in d){readGoals();E.list.forEach(g=>{if(g.per==='ech'){g.due=g.due||addD(TODAY,30);g.start=g.start&&g.start<=g.due?g.start:TODAY}else{delete g.due;delete g.start}});S.goals=(E.add?(S.goals||[]).concat(E.list):E.list).slice(0,4);closeSheet();save();render();toast('Objectifs enregistrés','ok');return}
- if(d.copy){copyTxt(d.copy==='t'?fill(tplT(),AD):fill(tplD(),AD));return}
+ if(d.copy){copyTxt(d.copy==='t'?adTitle(AD):fill(tplD(),AD));return}
  if(d.cm){CM=d.cm;render();return}
  if('cadd' in d){const nm=[CD.c,CD.b].filter(Boolean).join(' ');editItem(null,{n:nm,c:CD.c||undefined,b:CD.b||undefined,a:+String(CD.p).replace(',','.')||null,p:(r=>Math.ceil((r&&r!=='wait'?r.v:0)*1.15)||null)(dealEst())});return}
  if('adnew' in d){AD=AD0();ADIMG=null;render();return}
