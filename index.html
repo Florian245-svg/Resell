@@ -288,7 +288,7 @@ const $=s=>document.querySelector(s);
 /* Hauteur réelle de l'écran (corrige un bug d'iPhone en mode app installée) */
 function fixH(){const a=document.getElementById('app');if(!a)return;let h=window.innerHeight;const portrait=window.innerWidth<window.innerHeight;if(navigator.standalone&&portrait&&screen.height>h)h=screen.height;a.style.height=h+'px'}
 fixH();['resize','orientationchange','pageshow','focus'].forEach(n=>window.addEventListener(n,()=>{fixH();setTimeout(fixH,300)}));document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fixH,100)});
-const APPV='1.37';
+const APPV='1.38';
 /* Nouveautés montrées une fois à l'ouverture après une mise à jour.
    À chaque mise à jour : ajouter une entrée en haut (seulement les ajouts et améliorations, jamais les suppressions). */
 const NEWS=[
@@ -646,7 +646,7 @@ async function salesSync(){const a=accG();if(!a||!a.t)return;const sales=items()
 function dealOut(){const p=+String(CD.p).replace(',','.')||0;
  if(!CD.b&&!CD.c)return'<div class="m" style="margin-top:12px">Indique au moins la marque ou la catégorie.</div>';
  const r=dealEst();if(r==='wait')return'<div class="m" style="margin-top:12px;display:flex;align-items:center;gap:8px"><span class="spn"></span> Calcul de l\'estimation…</div>';
- const isA=!!(accG()||{}).t;
+ const isA=!!((accG()||{}).t||(accG()||{}).fx);
  if(!r)return'<div class="m" style="margin-top:12px">Pas encore d\'estimation pour cet article. Essaie une catégorie plus simple (Pull, Jean, Veste…) ou une marque proche.</div>'+(isA?'<button class="lk" style="margin-top:8px" data-fix>✏️ Ajouter un prix</button>':'');
  const mx=Math.floor(r.v/2),rat=p>0?r.v/p:0,cls=!p?'':rat>=2?'ok':rat>=1.5?'mid':'no',lab=!p?'':rat>=2?'Bonne affaire':rat>=1.5?'Moyen':'Pas rentable';
  let h=p?'<div class="vd '+cls+'"><span class="est">Estimation</span><b class="big">'+lab+'</b><div class="m" style="margin-top:4px">Revente estimée '+(Math.round(rat*10)/10).toString().replace('.',',')+' fois le prix d\'achat</div>':'<div class="vd mid" style="background:var(--cd2);border-color:var(--ln)"><span class="est">Estimation</span>';
@@ -661,7 +661,7 @@ function fixForm(){const r=dealEst(),et=CD.et||'Très bon état',cur=r&&r!=='wai
  <div class="m">${esc([CD.b,CD.c].filter(Boolean).join(' · '))}, en <b>${esc(low(et))}</b>. Ce prix sera utilisé en priorité, pour tout le monde. Les autres états sont ajustés tout seuls.</div>
  <label class="f">Prix de revente réel (€)<input id="fxv" inputmode="decimal" value="${cur}" autocomplete="off"></label>
  <button class="btn w" style="margin-top:14px" data-fxok>Enregistrer</button>
- <div class="c" style="background:var(--bg);margin-top:14px"><h2>Tes prix corrigés${FIXL?` (${FIXL.length})`:''}</h2>${FIXL==null?'<div class="m" style="margin-top:6px">Chargement…</div>':FIXL.length?FIXL.map(f=>`<div class="kv"><span>${esc([f.b,f.c].filter(Boolean).join(' · '))}</span><span style="display:flex;gap:10px;align-items:center"><b>${eur0(f.v)}</b><button class="lk" style="color:var(--dn);min-height:30px" data-fxdel="${esc(f.k)}">Supprimer</button></span></div>`).join('')+'<div class="m" style="margin-top:6px">Prix en très bon état.</div>':'<div class="m" style="margin-top:6px">Aucun pour l\'instant.</div>'}</div>`}
+ <div class="c" style="background:var(--bg);margin-top:14px"><h2>Tes prix corrigés${FIXL?` (${FIXL.length})`:''}</h2>${FIXL==null?'<div class="m" style="margin-top:6px">Chargement…</div>':FIXL.length?FIXL.map(f=>`<div class="kv"><span>${esc([f.b,f.c].filter(Boolean).join(' · '))}${f.by?`<span class="m" style="display:block;font-size:12px">par ${esc(f.by)}</span>`:''}</span><span style="display:flex;gap:10px;align-items:center"><b>${eur0(f.v)}</b>${f.mine?`<button class="lk" style="color:var(--dn);min-height:30px" data-fxdel="${esc(f.k)}">Supprimer</button>`:''}</span></div>`).join('')+'<div class="m" style="margin-top:6px">Prix en très bon état.</div>':'<div class="m" style="margin-top:6px">Aucun pour l\'instant.</div>'}</div>`}
 async function fixLoad(body){try{const r=await acall('/ad/fix',{token:(accG()||{}).t,...body});FIXL=r.fixes||[];SRVE={};return true}catch(e){toast(e.message,'err');return false}}
 function vCoach(){const h0=vCoach0();if(accG()){if(!ACCCHK){ACCCHK=true;accRefresh().then(()=>{if(!accG()&&tab==='ad')render()})}return h0}
  return`<div class="lockw"><div class="lockbg" inert aria-hidden="true">${h0}</div><div class="lock"><div class="lk1">🔒</div><h2>Réservé aux membres</h2><div class="m">Le Coach, c'est ton assistant de revente : il t'aide à acheter au bon prix et à mettre tes articles en vente en quelques secondes.</div>
@@ -735,7 +735,7 @@ function accCard(){const a=accG();let h='<div class="c" style="background:var(--
  else h+=`<div class="m" style="margin-top:6px">Un code débloque le Coach : « Bonne affaire ? » et la création d'annonces.</div><button class="btn g" style="margin-top:10px;width:100%" data-acc>Entrer un code</button>`;
  return h+'</div>'}
 async function accRefresh(){const a=accG();if(!a)return;try{const r=await acall('/ad/status',{token:a.t});
- if(r.admin)accS({t:a.t,u:r.used});else if(r.ok)accS({c:1,n:r.name,u:r.used,l:r.lim});else accS(null);
+ if(r.admin)accS({t:a.t,u:r.used});else if(r.ok)accS({c:1,n:r.name,u:r.used,l:r.lim,fx:!!r.fx});else accS(null);
  const c=$('#acccard');if(c)c.outerHTML=accCard()}catch(e){}}
 async function adPhoto(file){toast('Photo en cours…');try{ADIMG={url:(await shrink(file,1024,false)).toDataURL('image/jpeg',.8)};render();toast('Photo ajoutée','ok')}catch(e){toast('Photo illisible','err')}}
 async function adGen(){if(ADBUSY)return;if(!ADIMG){toast('Ajoute d\'abord une photo de l\'article','err');return}
@@ -757,14 +757,14 @@ function popUp(ic,t,h){const w=document.createElement('div');w.className='popw';
 async function accOk(){const v=($('#accc')||{}).value||'';if(!v.trim()){bad('#accc','Entre ton code');return}
  const b=$('[data-accok]');if(b){b.disabled=true;b.innerHTML='<span class="spn"></span> Vérification…'}
  try{const r=await acall('/ad/login',{code:v.trim()});
-  if(r.admin){accS({t:r.token,u:r.used});toast('Mode administrateur activé','ok')}else{accS({c:1,n:r.name,u:r.used,l:r.lim});toast('Code validé','ok')}
+  if(r.admin){accS({t:r.token,u:r.used});toast('Mode administrateur activé','ok')}else{accS({c:1,n:r.name,u:r.used,l:r.lim,fx:!!r.fx});toast('Code validé','ok')}
   closeSheet();render();if(ACCNEXT){ACCNEXT=false;if(tab==='ad'&&CM==='ad')adGen()}}
  catch(e){if(b){b.disabled=false;b.textContent='Valider'}bad('#accc',e.message)}}
 function admForm(){const L=ADM||{codes:[],me:{}},a=accG()||{};
  const rows=L.codes.map(c=>`<div class="arow"><div class="top2"><b>${esc(c.name)}</b><code>${esc(c.code)}</code></div>
   <div class="m" style="margin-top:3px">${c.used}/${c.lim} sur 30 jours · ${c.total} au total · ${!c.active?'<span style="color:var(--dn)">Coupé</span>':c.linked?'Lié à un téléphone':'Pas encore utilisé'}</div>
   <div class="bk"><button class="pill" data-ams="${esc(c.code)}">Partager</button><label class="m" style="display:flex;align-items:center">Limite<input type="number" min="1" inputmode="numeric" value="${c.lim}" data-amlim="${esc(c.code)}"></label>
-  ${c.linked?`<button class="pill" data-amr="${esc(c.code)}">Nouveau téléphone</button>`:''}<button class="pill" data-amt="${esc(c.code)}">${c.active?'Couper':'Réactiver'}</button><button class="pill" style="color:var(--dn);background:rgba(239,138,138,.12)" data-amd="${esc(c.code)}">${ADMDEL===c.code?'Confirmer':'Supprimer'}</button></div></div>`).join('');
+  ${c.linked?`<button class="pill" data-amr="${esc(c.code)}">Nouveau téléphone</button>`:''}<button class="pill"${c.canfix?' style="background:var(--oks);color:var(--ok)"':''} data-amf="${esc(c.code)}">✏️ Prix : ${c.canfix?'oui':'non'}</button><button class="pill" data-amt="${esc(c.code)}">${c.active?'Couper':'Réactiver'}</button><button class="pill" style="color:var(--dn);background:rgba(239,138,138,.12)" data-amd="${esc(c.code)}">${ADMDEL===c.code?'Confirmer':'Supprimer'}</button></div></div>`).join('');
  return`<div class="hd"><h2>Codes d'accès</h2><button class="lk" data-close>Fermer</button></div>
  <div class="m">Toi : ${L.me.used||0} annonces sur 30 jours, sans limite. Chaque code ne marche que sur un seul téléphone.</div>
  <div class="c" style="background:var(--bg);margin-top:12px"><h2>Alertes</h2><div class="m" style="margin-top:6px">Tu reçois une notification quand quelqu'un atteint son plafond ou crée 5 annonces dans la journée.</div><button class="btn g" style="margin-top:10px;width:100%" data-amn>🔔 Tester l'alerte</button></div>
@@ -947,6 +947,7 @@ document.addEventListener('click',async e=>{
  if('fxok' in d){const v=parseFloat(String($('#fxv').value).replace(',','.'));if(!(v>0)){bad('#fxv','Entre un prix');return}const base=v/(ETF[CD.et]||1);if(await fixLoad({op:'set',b:CD.b,c:CD.c,v:base})){closeSheet();const o=$('#cdo');if(o)o.innerHTML=dealOut();toast('Prix enregistré pour tout le monde','ok')}return}
  if(d.fxdel){if(await fixLoad({op:'del',k:d.fxdel})){openSheet(fixForm());const o=$('#cdo');if(o)o.innerHTML=dealOut();toast('Correction supprimée')}return}
  if('amn' in d){admDo({op:'testnotif'},'Notification envoyée : regarde ton écran verrouillé');return}
+ if(d.amf){const c=ADM&&ADM.codes.find(x=>x.code===d.amf);admDo({op:'set',code:d.amf,canfix:!(c&&c.canfix)},c&&c.canfix?'Ne peut plus corriger les prix':'Peut maintenant corriger les prix');return}
  if(d.amr){admDo({op:'reset',code:d.amr},'Le code pourra être utilisé sur un nouveau téléphone');return}
  if(d.amt){const c=ADM&&ADM.codes.find(x=>x.code===d.amt);admDo({op:'set',code:d.amt,active:!(c&&c.active)},c&&c.active?'Code coupé':'Code réactivé');return}
  if(d.amd){if(ADMDEL!==d.amd){ADMDEL=d.amd;openSheet(admForm());return}ADMDEL=null;admDo({op:'delete',code:d.amd},'Code supprimé');return}
